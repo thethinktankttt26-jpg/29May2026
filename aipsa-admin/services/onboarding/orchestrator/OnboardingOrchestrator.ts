@@ -23,6 +23,14 @@ import {
   RuntimeConfigurationService,
 } from "../runtime";
 
+import {
+  RuntimeValidationService,
+} from "../runtime";
+
+import {
+  RuntimeActivationService,
+} from "../runtime";
+
 export class OnboardingOrchestrator {
 
 constructor(
@@ -38,6 +46,12 @@ constructor(
 
 private readonly runtimeConfiguration =
   new RuntimeConfigurationService(),
+
+private readonly runtimeValidation =
+  new RuntimeValidationService(),
+
+private readonly runtimeActivation =
+  new RuntimeActivationService(),
 
 ) {}
 
@@ -55,7 +69,9 @@ private readonly runtimeConfiguration =
     */
 
     let current =
-      WorkflowState.ELIGIBILITY;
+  WorkflowState.ELIGIBILITY;
+
+let runtimeConfiguration;
 
     while (
       !this.workflow.isCompleted(current)
@@ -104,40 +120,62 @@ private readonly runtimeConfiguration =
 
   case WorkflowState.RUNTIME_CONFIGURATION: {
 
-  const runtime =
-  await this.runtimeConfiguration.generate(
-  request.retailerId,
-  request.category
-);
-
-  /*
-    Phase 6.4 will validate this runtime
-    configuration before activation.
-  */
-
-  void runtime;
+  runtimeConfiguration =
+    await this.runtimeConfiguration.generate(
+      request.retailerId,
+      request.category,
+    );
 
   break;
 
 }
 
-        case WorkflowState.RUNTIME_VALIDATION:
+        case WorkflowState.RUNTIME_VALIDATION: {
 
-          /*
-            Phase 6.4
-            Validate runtime configuration.
-          */
+  if (!runtimeConfiguration) {
+    throw new Error(
+      "Runtime configuration has not been generated.",
+    );
+  }
 
-          break;
+  const validation =
+    this.runtimeValidation.validate(
+      runtimeConfiguration,
+    );
 
-        case WorkflowState.ACTIVATION:
+  if (!validation.valid) {
+    throw new Error(
+      validation.errors.join("\n"),
+    );
+  }
 
-          /*
-            Phase 6.5
-            Activate retailer.
-          */
+  break;
 
-          break;
+}
+
+        case WorkflowState.ACTIVATION: {
+
+  if (!runtimeConfiguration) {
+    throw new Error(
+      "Runtime configuration has not been generated.",
+    );
+  }
+
+  const runtimeSession =
+    this.runtimeActivation.activate(
+      runtimeConfiguration,
+    );
+
+  /*
+    Future phases will persist the
+    runtime session.
+  */
+
+  void runtimeSession;
+
+  break;
+
+}
 
       }
 
