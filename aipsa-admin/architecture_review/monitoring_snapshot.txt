@@ -1,0 +1,350 @@
+==================================================================
+FILE: services/monitoring/comparison/snapshotComparisonService.ts
+==================================================================
+import { DetectedChanges } from "../contracts/detectedChanges";
+import { ProductSnapshot } from "../contracts/productSnapshot";
+
+export interface SnapshotComparisonService {
+
+  compare(
+    previous: ProductSnapshot | null,
+    current: ProductSnapshot,
+  ): DetectedChanges;
+
+}
+==================================================================
+FILE: services/monitoring/comparison/snapshotComparisonServiceImpl.ts
+==================================================================
+import { DetectedChanges } from "../contracts/detectedChanges";
+import { ProductSnapshot } from "../contracts/productSnapshot";
+import { SnapshotComparisonService } from "./snapshotComparisonService";
+
+export class SnapshotComparisonServiceImpl
+  implements SnapshotComparisonService {
+
+  compare(
+    previous: ProductSnapshot | null,
+    current: ProductSnapshot,
+  ): DetectedChanges {
+
+    if (!previous) {
+      return {
+        priceChanged: false,
+        stockChanged: false,
+        sizesChanged: false,
+        unavailableChanged: false,
+      };
+    }
+
+    const previousSizes = [...previous.availableSizes].sort();
+    const currentSizes = [...current.availableSizes].sort();
+
+    return {
+      priceChanged:
+        previous.price !== current.price,
+
+      stockChanged:
+        previous.inStock !== current.inStock,
+
+      sizesChanged:
+        JSON.stringify(previousSizes) !==
+        JSON.stringify(currentSizes),
+
+      unavailableChanged:
+        previous.unavailable !== current.unavailable,
+    };
+  }
+
+}
+==================================================================
+FILE: services/monitoring/contracts/detectedChanges.ts
+==================================================================
+export interface DetectedChanges {
+  priceChanged: boolean;
+  stockChanged: boolean;
+  sizesChanged: boolean;
+  unavailableChanged: boolean;
+}
+==================================================================
+FILE: services/monitoring/contracts/monitoringRequest.ts
+==================================================================
+export interface MonitoringRequest {
+  productId: string;
+  productUrl: string;
+  retailerId: string;
+  blueprintId: string;
+  watchlistId: string;
+}
+==================================================================
+FILE: services/monitoring/contracts/monitoringResult.ts
+==================================================================
+import { DetectedChanges } from "./detectedChanges";
+import { MonitoringStatus } from "./monitoringStatus";
+import { ProductSnapshot } from "./productSnapshot";
+
+export interface MonitoringResult {
+  status: MonitoringStatus;
+  previousSnapshot: ProductSnapshot | null;
+  currentSnapshot: ProductSnapshot;
+  detectedChanges: DetectedChanges;
+}
+==================================================================
+FILE: services/monitoring/contracts/monitoringStatus.ts
+==================================================================
+export enum MonitoringStatus {
+  Pending = "PENDING",
+  Running = "RUNNING",
+  Completed = "COMPLETED",
+  Failed = "FAILED",
+}
+==================================================================
+FILE: services/monitoring/contracts/productSnapshot.ts
+==================================================================
+export interface ProductSnapshot {
+  price: number | null;
+  currency: string | null;
+  inStock: boolean;
+  availableSizes: string[];
+  unavailable: boolean;
+  extractedAt: Date;
+}
+==================================================================
+FILE: services/monitoring/domain/MonitoringTarget.ts
+==================================================================
+export interface MonitoringTarget {
+  watchId: string;
+  userId: string;
+  retailerId: string;
+  productUrl: string;
+}
+==================================================================
+FILE: services/monitoring/domain/monitoringTypes.ts
+==================================================================
+export type ProductId = string;
+export type RetailerId = string;
+export type BlueprintId = string;
+export type WatchlistId = string;
+==================================================================
+FILE: services/monitoring/orchestration/monitoringOrchestrator.ts
+==================================================================
+import { MonitoringRequest } from "../contracts/monitoringRequest";
+
+export interface MonitoringOrchestrator {
+
+  execute(
+    request: MonitoringRequest,
+  ): Promise<void>;
+
+}
+==================================================================
+FILE: services/monitoring/orchestration/monitoringOrchestratorImpl.ts
+==================================================================
+import { MonitoringRequest } from "../contracts/monitoringRequest";
+import { MonitoringOrchestrator } from "./monitoringOrchestrator";
+import { MonitoringService } from "../service/monitoringService";
+
+export class MonitoringOrchestratorImpl
+  implements MonitoringOrchestrator {
+
+  constructor(
+    private readonly monitoringService: MonitoringService,
+  ) {}
+
+  async execute(
+    request: MonitoringRequest,
+  ): Promise<void> {
+
+    /**
+     * Phase 10
+     *
+     * Forward monitoring request to the
+     * monitoring service.
+     */
+
+    await this.monitoringService.evaluate(request);
+
+  }
+
+}
+==================================================================
+FILE: services/monitoring/repository/monitoringRepository.ts
+==================================================================
+import { MonitoringRequest } from "../contracts/monitoringRequest";
+import { ProductSnapshot } from "../contracts/productSnapshot";
+
+export interface MonitoringRepository {
+
+  loadProductsForMonitoring(): Promise<MonitoringRequest[]>;
+
+  loadLatestSnapshot(
+    productId: string
+  ): Promise<ProductSnapshot | null>;
+
+  saveSnapshot(
+    productId: string,
+    snapshot: ProductSnapshot
+  ): Promise<void>;
+}
+==================================================================
+FILE: services/monitoring/repository/supabaseMonitoringRepository.ts
+==================================================================
+import { supabase } from "../../extraction/repository/supabaseClient";
+import { MonitoringRepository } from "./monitoringRepository";
+import { MonitoringRequest } from "../contracts/monitoringRequest";
+import { ProductSnapshot } from "../contracts/productSnapshot";
+
+export class SupabaseMonitoringRepository
+  implements MonitoringRepository {
+
+  async loadProductsForMonitoring(): Promise<MonitoringRequest[]> {
+    throw new Error("Not implemented.");
+  }
+
+  async loadLatestSnapshot(
+    productId: string,
+  ): Promise<ProductSnapshot | null> {
+    throw new Error("Not implemented.");
+  }
+
+  async saveSnapshot(
+    productId: string,
+    snapshot: ProductSnapshot,
+  ): Promise<void> {
+    throw new Error("Not implemented.");
+  }
+
+}
+==================================================================
+FILE: services/monitoring/scheduler/monitoringScheduler.ts
+==================================================================
+export interface MonitoringScheduler {
+
+  run(): Promise<void>;
+
+}
+==================================================================
+FILE: services/monitoring/scheduler/monitoringSchedulerImpl.ts
+==================================================================
+import { MonitoringRepository } from "../repository/monitoringRepository";
+import { MonitoringScheduler } from "./monitoringScheduler";
+import { MonitoringOrchestrator } from "../orchestration/monitoringOrchestrator";
+
+export class MonitoringSchedulerImpl
+  implements MonitoringScheduler {
+
+  constructor(
+    private readonly repository: MonitoringRepository,
+    private readonly orchestrator: MonitoringOrchestrator,
+  ) {}
+
+  async run(): Promise<void> {
+
+    const requests =
+      await this.repository.loadProductsForMonitoring();
+
+    for (const request of requests) {
+
+      try {
+
+        await this.orchestrator.execute(request);
+
+      } catch (error) {
+
+        /**
+         * Phase 10
+         *
+         * Continue monitoring remaining products.
+         *
+         * Logging and retry policies will be added in
+         * a later phase.
+         */
+
+        console.error(
+          `Monitoring failed for product ${request.productId}`,
+          error,
+        );
+
+      }
+
+    }
+
+  }
+
+}
+==================================================================
+FILE: services/monitoring/service/monitoringService.ts
+==================================================================
+import { MonitoringResult } from "../contracts/monitoringResult";
+import { MonitoringRequest } from "../contracts/monitoringRequest";
+
+export interface MonitoringService {
+
+  evaluate(
+    request: MonitoringRequest,
+  ): Promise<MonitoringResult>;
+
+}
+==================================================================
+FILE: services/monitoring/service/monitoringServiceImpl.ts
+==================================================================
+import { MonitoringRequest } from "../contracts/monitoringRequest";
+import { MonitoringResult } from "../contracts/monitoringResult";
+import { MonitoringStatus } from "../contracts/monitoringStatus";
+import { ProductSnapshot } from "../contracts/productSnapshot";
+import { MonitoringRepository } from "../repository/monitoringRepository";
+import { MonitoringService } from "./monitoringService";
+import { SnapshotComparisonService } from "../comparison/snapshotComparisonService";
+
+export class MonitoringServiceImpl
+  implements MonitoringService {
+
+  constructor(
+    private readonly repository: MonitoringRepository,
+    private readonly comparisonService: SnapshotComparisonService,
+  ) {}
+
+  async evaluate(
+  request: MonitoringRequest,
+): Promise<MonitoringResult> {
+
+    const previousSnapshot =
+      await this.repository.loadLatestSnapshot(
+        request.productId,
+      );
+
+    /**
+     * Temporary snapshot.
+     *
+     * Phase 10.6 will replace this with the
+     * Runtime Extraction output.
+     */
+    const currentSnapshot: ProductSnapshot = {
+      price: null,
+      currency: null,
+      inStock: false,
+      availableSizes: [],
+      unavailable: false,
+      extractedAt: new Date(),
+    };
+
+    const detectedChanges =
+      this.comparisonService.compare(
+        previousSnapshot,
+        currentSnapshot,
+      );
+
+    await this.repository.saveSnapshot(
+  request.productId,
+  currentSnapshot,
+);
+
+    return {
+      status: MonitoringStatus.Completed,
+      previousSnapshot,
+      currentSnapshot,
+      detectedChanges,
+    };
+
+  }
+
+}
