@@ -225,7 +225,9 @@ const blueprint: ExtractionConfigV1 = {
 class MockLoader
   implements RuntimeBlueprintLoader {
 
-  async load(): Promise<ExtractionConfigV1> {
+  async load(
+    _retailer: string
+  ): Promise<ExtractionConfigV1> {
 
     return blueprint;
 

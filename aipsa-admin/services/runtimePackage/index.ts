@@ -34,3 +34,6 @@ export * from "./orchestration/runtimePackageOrchestrator";
 export * from "./orchestration/defaultRuntimePackageOrchestrator";
 
 export * from "./repository/supabase/supabaseRuntimePackageRepository";
+
+// Bootstrap
+export * from "./bootstrap/runtimePackageBootstrap";

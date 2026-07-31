@@ -66,40 +66,51 @@ export class AiLearningEngine {
         validation
       );
 
-    const blueprint: NewBlueprintRecord = {
+   const blueprint: NewBlueprintRecord = {
 
-      retailerId:
-        request.retailer,
+  retailerId:
+    request.retailer,
 
-      category:
-        request.category,
+  category:
+    request.category,
 
-      status:
-        approval.approved
-          ? "ACTIVE"
-          : "REVIEW",
+  status:
+    approval.approved
+      ? "ACTIVE"
+      : "REVIEW",
 
-      confidence:
-        learning.confidence,
+  confidence:
+    learning.confidence,
 
-      extractionConfig:
-        learning.extractionConfig,
+evidence: {
+  representatives:
+    request.representatives,
 
-      createdBy: "AI",
+  reducedHtml:
+    request.reducedHtml,
+},
 
-      notes: null,
+blueprint:
+  learning.extractionConfig,
 
-      createdAt:
-        new Date(),
+extractionConfig:
+  learning.extractionConfig,
 
-      activatedAt:
-        approval.approved
-          ? new Date()
-          : null,
+  createdBy: "AI",
 
-      archivedAt: null,
+  notes: null,
 
-    };
+  createdAt:
+    new Date(),
+
+  activatedAt:
+    approval.approved
+      ? new Date()
+      : null,
+
+  archivedAt: null,
+
+};
 
     const version =
       await this.repository.save(

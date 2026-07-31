@@ -83,19 +83,25 @@ export class DiscoveryEngine {
       );
 
     const productDiscovery =
-      await Promise.all(
+  await Promise.all(
 
-        blueprint.categories.map(
+    blueprint.categories.map(
 
-          (categoryUrl) =>
+      async (categoryUrl) => ({
 
-            discoverProducts(
-              categoryUrl
-            )
+        categoryUrl,
 
-        )
+        discovery:
 
-      );
+          await discoverProducts(
+            categoryUrl
+          ),
+
+      })
+
+    )
+
+  );
 
     return {
 

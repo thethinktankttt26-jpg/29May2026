@@ -96,13 +96,18 @@ export class SupabaseBlueprintRepository
     }
 
     return {
-      id: data.id,
-      retailerId: data.retailer_id,
-      category: data.category,
-      version: data.version,
-      status: data.status,
-      confidence: Number(data.confidence),
-      extractionConfig: data.extraction_config,
+  id: data.id,
+  retailerId: data.retailer_id,
+  category: data.category,
+  version: data.version,
+  status: data.status,
+  confidence: Number(data.confidence),
+
+  blueprint:
+    data.extraction_config,
+
+  extractionConfig:
+    data.extraction_config,
       createdBy: data.created_by,
       notes: data.notes,
       createdAt: new Date(data.created_at),
@@ -165,8 +170,14 @@ export class SupabaseBlueprintRepository
       version: data.version,
       status: data.status,
       confidence: Number(data.confidence),
-      extractionConfig: data.extraction_config,
-      createdBy: data.created_by,
+
+blueprint:
+  data.extraction_config,
+
+extractionConfig:
+  data.extraction_config,
+
+createdBy: data.created_by,
       notes: data.notes,
       createdAt: new Date(data.created_at),
       activatedAt: data.activated_at

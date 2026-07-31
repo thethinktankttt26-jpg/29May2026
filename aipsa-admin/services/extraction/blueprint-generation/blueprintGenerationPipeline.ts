@@ -3,14 +3,6 @@ import {
 } from "../ai/aiLearningEngine";
 
 import {
-  MockAiProvider,
-} from "../ai/mockAiProvider";
-
-import {
-  SupabaseBlueprintRepository,
-} from "../repository/supabaseBlueprintRepository";
-
-import {
   BlueprintGenerationRequest,
   BlueprintGenerationResult,
 } from "./blueprintGenerationTypes";
@@ -19,11 +11,7 @@ export class BlueprintGenerationPipeline {
 
   constructor(
 
-    private readonly learningEngine =
-      new AiLearningEngine(
-        new MockAiProvider(),
-        new SupabaseBlueprintRepository(),
-      ),
+    private readonly learningEngine: AiLearningEngine,
 
   ) {}
 
@@ -54,28 +42,32 @@ export class BlueprintGenerationPipeline {
       AiLearningEngine contract.
     */
 
-    const learning =
-      await this.learningEngine.learn({
+const learning =
+  await this.learningEngine.learn({
 
-        retailer:
-          request.retailerId,
+    retailer:
+      request.retailerId,
 
-        category:
-          request.category,
+    category:
+      request.category,
 
-        reducedHtml: "",
+    reducedHtml:
+      request.reducedHtml,
 
-      });
+    representatives:
+      request.representatives,
 
-    return {
+  });
 
-      blueprint:
-        learning.extractionConfig,
+return {
 
-      confidence:
-        learning.confidence,
+  blueprint:
+    learning.extractionConfig,
 
-    };
+  confidence:
+    learning.confidence,
+
+};
 
   }
 

@@ -22,4 +22,36 @@ export class OnboardingSessionService {
 
   }
 
+  async complete(
+    session: OnboardingSession
+  ): Promise<OnboardingSession> {
+
+    return {
+
+      ...session,
+
+      status: "COMPLETED",
+
+      completedAt: new Date(),
+
+    };
+
+  }
+
+  async fail(
+    session: OnboardingSession
+  ): Promise<OnboardingSession> {
+
+    return {
+
+      ...session,
+
+      status: "FAILED",
+
+      completedAt: new Date(),
+
+    };
+
+  }
+
 }

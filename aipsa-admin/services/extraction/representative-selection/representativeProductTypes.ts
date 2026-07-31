@@ -10,12 +10,16 @@ export interface DiscoveredProduct {
 
   inStock: boolean;
 
+  reducedHtml?: string;
+
 }
 
 export interface RepresentativeProduct
   extends DiscoveredProduct {
 
   score: number;
+
+  reducedHtml?: string;
 
 }
 

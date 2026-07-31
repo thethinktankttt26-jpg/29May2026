@@ -6,11 +6,21 @@ import {
   ProductDiscoveryResult,
 } from "./products/discoverProducts";
 
+export interface CategoryProductDiscovery {
+
+  categoryUrl: string;
+
+  discovery:
+    ProductDiscoveryResult;
+
+}
+
 export interface DiscoveryResult {
 
-  blueprint: RetailerBlueprint;
+  blueprint:
+    RetailerBlueprint;
 
   productDiscovery:
-    ProductDiscoveryResult[];
+    CategoryProductDiscovery[];
 
 }

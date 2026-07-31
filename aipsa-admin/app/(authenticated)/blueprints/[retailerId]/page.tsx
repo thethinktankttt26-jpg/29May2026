@@ -5,12 +5,16 @@ import { useParams } from "next/navigation";
 
 import PageHeader from "../../../../components/common/PageHeader";
 import { getBlueprint } from "../../../../services/discovery/blueprint/getBlueprint";
+import BlueprintReviewTabs from "./components/BlueprintReviewTabs";
+import BlueprintEvidencePanel from "./components/BlueprintEvidencePanel";
 
 export default function BlueprintDetailsPage() {
   const params = useParams();
   const retailerId = params.retailerId as string;
 
   const [blueprint, setBlueprint] = useState<any>(null);
+  const [activeTab, setActiveTab] =
+  useState("Overview");
 
 const [actionLoading, setActionLoading] = useState<
   "approve" | "reject" | "regenerate" | null
@@ -132,9 +136,16 @@ async function handleRegenerate() {
         description="Review and approve the generated retailer blueprint."
       />
 
-      <div
-        style={{
-          marginTop: 30,
+      <BlueprintReviewTabs
+  activeTab={activeTab}
+  onChange={setActiveTab}
+/>
+
+      {activeTab === "Overview" && (
+
+<div
+  style={{
+    marginTop: 30,
           display: "flex",
           flexDirection: "column",
           gap: 20,
@@ -336,6 +347,81 @@ async function handleRegenerate() {
 
         </div>
       </div>
+
+      )}
+
+ {activeTab === "Evidence" && (
+  <div
+    style={{
+      marginTop: 30,
+    }}
+  >
+    <BlueprintEvidencePanel
+      evidence={blueprint.evidence}
+    />
+  </div>
+)}
+
+      {activeTab === "Validation" && (
+        <div
+          style={{
+            marginTop: 30,
+            padding: 20,
+            border: "1px solid #ddd",
+            borderRadius: 8,
+            background: "#fff",
+          }}
+        >
+          <h2>Validation</h2>
+          <p>Validation results will be implemented in a later phase.</p>
+        </div>
+      )}
+
+      {activeTab === "JSON" && (
+        <div
+          style={{
+            marginTop: 30,
+            padding: 20,
+            border: "1px solid #ddd",
+            borderRadius: 8,
+            background: "#fff",
+          }}
+        >
+          <h2>Blueprint JSON</h2>
+          <p>Raw blueprint JSON will be displayed here.</p>
+        </div>
+      )}
+
+      {activeTab === "HTML" && (
+        <div
+          style={{
+            marginTop: 30,
+            padding: 20,
+            border: "1px solid #ddd",
+            borderRadius: 8,
+            background: "#fff",
+          }}
+        >
+          <h2>Reduced HTML</h2>
+          <p>Reduced HTML evidence will be displayed here.</p>
+        </div>
+      )}
+
+      {activeTab === "History" && (
+        <div
+          style={{
+            marginTop: 30,
+            padding: 20,
+            border: "1px solid #ddd",
+            borderRadius: 8,
+            background: "#fff",
+          }}
+        >
+          <h2>History</h2>
+          <p>Blueprint version history will be implemented later.</p>
+        </div>
+      )}
+
     </>
   );
 }

@@ -2,6 +2,10 @@ import {
   ExtractionConfigV1,
 } from "../contracts/extractionConfigV1";
 
+import {
+  RepresentativeProductSet,
+} from "../representative-selection/representativeProductTypes";
+
 export interface AiLearningRequest {
 
   retailer: string;
@@ -9,6 +13,8 @@ export interface AiLearningRequest {
   category: string;
 
   reducedHtml: string;
+
+  representatives?: RepresentativeProductSet;
 
 }
 

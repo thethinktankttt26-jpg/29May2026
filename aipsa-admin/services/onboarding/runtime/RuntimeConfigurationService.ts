@@ -39,7 +39,8 @@ export class RuntimeConfigurationService {
       blueprintVersion: blueprint.version,
 
       extractionConfig:
-        blueprint.extractionConfig,
+  blueprint.blueprint ??
+  blueprint.extractionConfig!,
 
       generatedAt: new Date(),
 

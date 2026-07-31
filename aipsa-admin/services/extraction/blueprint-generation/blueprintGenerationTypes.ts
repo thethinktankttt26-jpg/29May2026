@@ -12,7 +12,9 @@ export interface BlueprintGenerationRequest {
 
   category: string;
 
-  representatives:
+  reducedHtml: string;
+
+  representatives?:
     RepresentativeProductSet;
 
 }

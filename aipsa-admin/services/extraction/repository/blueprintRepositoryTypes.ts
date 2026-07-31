@@ -2,6 +2,11 @@ import {
   ExtractionConfigV1,
 } from "../contracts/extractionConfigV1";
 
+import {
+  BlueprintEvidence,
+} from "./blueprintEvidence";
+
+
 export type BlueprintStatus =
   | "DRAFT"
   | "REVIEW"
@@ -22,7 +27,11 @@ export interface NewBlueprintRecord {
 
   confidence: number;
 
-  extractionConfig: ExtractionConfigV1;
+  evidence?: BlueprintEvidence;
+
+  blueprint: ExtractionConfigV1;
+
+extractionConfig?: ExtractionConfigV1;
 
   createdBy: BlueprintCreatedBy;
 

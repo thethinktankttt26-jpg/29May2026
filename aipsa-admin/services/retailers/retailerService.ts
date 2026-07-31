@@ -6,6 +6,10 @@ import {
   Retailer,
 } from "./retailerTypes";
 
+import {
+  updateRetailer,
+} from "./retailerUpdates";
+
 export async function loadRetailers(): Promise<Retailer[]> {
 
   return await getRetailers();
@@ -42,5 +46,31 @@ export async function retailerEnabled(
   }
 
   return retailer.is_active;
+
+}
+
+export async function activateRetailer(
+  retailer: Retailer
+): Promise<void> {
+
+  await updateRetailer({
+
+    id: retailer.id,
+
+    retailer_name: retailer.retailer_name,
+
+    base_url: retailer.base_url,
+
+    sale_url: retailer.sale_url,
+
+    country: retailer.country,
+
+    status: "ACTIVE",
+
+    is_active: true,
+
+    categories: retailer.categories,
+
+  });
 
 }
