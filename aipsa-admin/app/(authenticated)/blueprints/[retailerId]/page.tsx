@@ -7,6 +7,7 @@ import PageHeader from "../../../../components/common/PageHeader";
 import { getBlueprint } from "../../../../services/discovery/blueprint/getBlueprint";
 import BlueprintReviewTabs from "./components/BlueprintReviewTabs";
 import BlueprintEvidencePanel from "./components/BlueprintEvidencePanel";
+import BlueprintJsonPanel from "./components/BlueprintJsonPanel";
 
 export default function BlueprintDetailsPage() {
   const params = useParams();
@@ -377,20 +378,11 @@ async function handleRegenerate() {
         </div>
       )}
 
-      {activeTab === "JSON" && (
-        <div
-          style={{
-            marginTop: 30,
-            padding: 20,
-            border: "1px solid #ddd",
-            borderRadius: 8,
-            background: "#fff",
-          }}
-        >
-          <h2>Blueprint JSON</h2>
-          <p>Raw blueprint JSON will be displayed here.</p>
-        </div>
-      )}
+{activeTab === "JSON" && (
+  <BlueprintJsonPanel
+    blueprint={blueprint.blueprint}
+  />
+)}
 
       {activeTab === "HTML" && (
         <div
