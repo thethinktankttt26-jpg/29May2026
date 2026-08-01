@@ -1,5 +1,7 @@
 "use client";
 
+import BlueprintHtmlPanel from "./BlueprintHtmlPanel";
+
 interface BlueprintEvidencePanelProps {
   evidence: any;
 }
@@ -23,7 +25,7 @@ export default function BlueprintEvidencePanel({
   }
 
   const representatives =
-    evidence.representatives ?? [];
+    evidence.representatives?.products ?? [];
 
   return (
     <div
@@ -46,44 +48,74 @@ export default function BlueprintEvidencePanel({
         {representatives.length === 0 ? (
           <p>No representative products.</p>
         ) : (
-          <ul>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 16,
+            }}
+          >
             {representatives.map(
               (
                 item: any,
                 index: number
               ) => (
-                <li key={index}>
-                  {item.name ??
-                    item.title ??
-                    JSON.stringify(item)}
-                </li>
+                <div
+                  key={index}
+                  style={{
+                    border: "1px solid #ddd",
+                    borderRadius: 6,
+                    padding: 16,
+                  }}
+                >
+                  <div>
+                    <strong>Title:</strong>{" "}
+                    {item.title}
+                  </div>
+
+                  <div>
+                    <strong>Category:</strong>{" "}
+                    {item.category}
+                  </div>
+
+                  <div>
+                    <strong>Selection Score:</strong>{" "}
+                    {item.score}
+                  </div>
+
+                  <div>
+                    <strong>Availability:</strong>{" "}
+                    {item.inStock
+                      ? "In Stock"
+                      : "Out of Stock"}
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: 8,
+                    }}
+                  >
+                    <strong>Product URL:</strong>
+                    <br />
+
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {item.url}
+                    </a>
+                  </div>
+                </div>
               )
             )}
-          </ul>
+          </div>
         )}
       </div>
 
-      <div
-        style={{
-          border: "1px solid #ddd",
-          borderRadius: 8,
-          padding: 20,
-          background: "#fff",
-        }}
-      >
-        <h2>Reduced HTML</h2>
-
-        <pre
-          style={{
-            whiteSpace: "pre-wrap",
-            overflowX: "auto",
-            maxHeight: 500,
-          }}
-        >
-          {evidence.reducedHtml ??
-            "No reduced HTML available."}
-        </pre>
-      </div>
+      <BlueprintHtmlPanel
+        reducedHtml={evidence.reducedHtml}
+      />
     </div>
   );
 }

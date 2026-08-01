@@ -8,6 +8,7 @@ import { getBlueprint } from "../../../../services/discovery/blueprint/getBluepr
 import BlueprintReviewTabs from "./components/BlueprintReviewTabs";
 import BlueprintEvidencePanel from "./components/BlueprintEvidencePanel";
 import BlueprintJsonPanel from "./components/BlueprintJsonPanel";
+import BlueprintHtmlPanel from "./components/BlueprintHtmlPanel";
 
 export default function BlueprintDetailsPage() {
   const params = useParams();
@@ -384,20 +385,11 @@ async function handleRegenerate() {
   />
 )}
 
-      {activeTab === "HTML" && (
-        <div
-          style={{
-            marginTop: 30,
-            padding: 20,
-            border: "1px solid #ddd",
-            borderRadius: 8,
-            background: "#fff",
-          }}
-        >
-          <h2>Reduced HTML</h2>
-          <p>Reduced HTML evidence will be displayed here.</p>
-        </div>
-      )}
+{activeTab === "HTML" && (
+  <BlueprintHtmlPanel
+    reducedHtml={blueprint.evidence?.reducedHtml}
+  />
+)}
 
       {activeTab === "History" && (
         <div
