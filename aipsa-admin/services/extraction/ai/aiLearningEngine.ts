@@ -74,10 +74,10 @@ export class AiLearningEngine {
   category:
     request.category,
 
-  status:
-    approval.approved
-      ? "ACTIVE"
-      : "REVIEW",
+ status:
+  approval.approved
+    ? "ACTIVE"
+    : "UNDER_REVIEW",
 
   confidence:
     learning.confidence,

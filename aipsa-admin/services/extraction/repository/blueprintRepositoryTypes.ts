@@ -9,7 +9,8 @@ import {
 
 export type BlueprintStatus =
   | "DRAFT"
-  | "REVIEW"
+  | "UNDER_REVIEW"
+  | "APPROVED"
   | "ACTIVE"
   | "ARCHIVED";
 
