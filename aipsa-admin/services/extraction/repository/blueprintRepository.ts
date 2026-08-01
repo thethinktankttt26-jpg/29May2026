@@ -9,6 +9,10 @@ export interface BlueprintRepository {
     blueprint: NewBlueprintRecord
   ): Promise<number>;
 
+getById(
+  blueprintId: string
+): Promise<BlueprintRecord | null>;
+
   getActive(
     retailerId: string,
     category: string

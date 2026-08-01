@@ -47,6 +47,19 @@ export class InMemoryBlueprintRepository
 
   }
 
+  async getById(
+  blueprintId: string
+): Promise<BlueprintRecord | null> {
+
+  return (
+    this.blueprints.find(
+      blueprint =>
+        blueprint.id === blueprintId
+    ) ?? null
+  );
+
+}
+
   async getActive(
     retailerId: string,
     category: string

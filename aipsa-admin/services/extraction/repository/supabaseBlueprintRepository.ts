@@ -74,6 +74,54 @@ export class SupabaseBlueprintRepository
 
   }
 
+async getById(
+  blueprintId: string
+): Promise<BlueprintRecord | null> {
+
+  const { data, error } = await supabase
+    .from("extraction_blueprints")
+    .select("*")
+    .eq("id", blueprintId)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return {
+    id: data.id,
+    retailerId: data.retailer_id,
+    category: data.category,
+    version: data.version,
+    status: data.status,
+    confidence: Number(data.confidence),
+
+    blueprint:
+      data.extraction_config,
+
+    extractionConfig:
+      data.extraction_config,
+
+    evidence:
+      data.evidence,
+
+    createdBy: data.created_by,
+    notes: data.notes,
+    createdAt: new Date(data.created_at),
+    activatedAt: data.activated_at
+      ? new Date(data.activated_at)
+      : null,
+    archivedAt: data.archived_at
+      ? new Date(data.archived_at)
+      : null,
+  };
+
+}
+
   async getActive(
     retailerId: string,
     category: string
