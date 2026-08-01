@@ -2,6 +2,10 @@ import {
   BlueprintRepository,
 } from "../repository/blueprintRepository";
 
+import {
+  BlueprintRecord,
+} from "../repository/blueprintRepositoryTypes";
+
 export class BlueprintApprovalOrchestrator {
 
   constructor(
@@ -10,11 +14,56 @@ export class BlueprintApprovalOrchestrator {
 
   async approve(
     blueprintId: string
-  ): Promise<void> {
+  ): Promise<BlueprintRecord> {
+
+    const blueprint =
+      await this.repository.getById(
+        blueprintId
+      );
+
+    if (!blueprint) {
+      throw new Error(
+        "Blueprint not found."
+      );
+    }
+
+    const history =
+      await this.repository.getHistory(
+        blueprint.retailerId,
+        blueprint.category
+      );
+
+    const active =
+      history.find(
+        item =>
+          item.status === "ACTIVE"
+      );
+
+    if (
+      active &&
+      active.id !== blueprint.id
+    ) {
+      await this.repository.archive(
+        active.id
+      );
+    }
 
     await this.repository.activate(
-      blueprintId
+      blueprint.id
     );
+
+    const updated =
+      await this.repository.getById(
+        blueprint.id
+      );
+
+    if (!updated) {
+      throw new Error(
+        "Failed to reload blueprint."
+      );
+    }
+
+    return updated;
 
   }
 
