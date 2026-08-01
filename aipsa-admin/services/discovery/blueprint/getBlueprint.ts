@@ -1,27 +1,25 @@
-import {
-  loadActiveBlueprint,
-} from "@/services/extraction/query/BlueprintQueryService";
-
-import {
-  mapBlueprintReview,
-} from "@/services/extraction/query/blueprintReviewMapper";
-
 export async function getBlueprint(
   retailerId: string
 ) {
-  const blueprint =
-    await loadActiveBlueprint(
-      retailerId,
-      "Footwear"
+
+  const response =
+    await fetch(
+      `/api/blueprints/${retailerId}/review`,
+      {
+        cache: "no-store",
+      }
     );
 
-  if (!blueprint) {
+  const result =
+    await response.json();
+
+  if (!response.ok) {
     throw new Error(
-      "Active blueprint not found."
+      result.error ??
+      "Failed to load blueprint."
     );
   }
 
-  return mapBlueprintReview(
-    blueprint
-  );
+  return result.blueprint;
+
 }
