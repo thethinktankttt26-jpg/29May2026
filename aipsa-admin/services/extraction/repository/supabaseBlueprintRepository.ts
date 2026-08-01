@@ -191,15 +191,49 @@ createdBy: data.created_by,
   }
 
   async getHistory(
-    retailerId: string,
-    category: string
-  ): Promise<BlueprintRecord[]> {
+  retailerId: string,
+  category: string
+): Promise<BlueprintRecord[]> {
 
-    throw new Error(
-      "Not implemented."
-    );
+  const { data, error } = await supabase
+    .from("extraction_blueprints")
+    .select("*")
+    .eq("retailer_id", retailerId)
+    .eq("category", category)
+    .order("version", {
+      ascending: false,
+    });
 
+  if (error) {
+    throw error;
   }
+
+  return (data ?? []).map(item => ({
+    id: item.id,
+    retailerId: item.retailer_id,
+    category: item.category,
+    version: item.version,
+    status: item.status,
+    confidence: Number(item.confidence),
+
+    blueprint:
+      item.extraction_config,
+
+    extractionConfig:
+      item.extraction_config,
+
+    createdBy: item.created_by,
+    notes: item.notes,
+    createdAt: new Date(item.created_at),
+    activatedAt: item.activated_at
+      ? new Date(item.activated_at)
+      : null,
+    archivedAt: item.archived_at
+      ? new Date(item.archived_at)
+      : null,
+  }));
+
+}
 
   async activate(
     blueprintId: string
