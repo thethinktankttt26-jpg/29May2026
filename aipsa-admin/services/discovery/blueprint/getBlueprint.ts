@@ -1,15 +1,27 @@
-import { supabase } from "../../supabase/client";
+import {
+  loadActiveBlueprint,
+} from "@/services/extraction/query/BlueprintQueryService";
 
-export async function getBlueprint(retailerId: string) {
-  const { data, error } = await supabase
-    .from("retailer_blueprints")
-    .select("*")
-    .eq("retailer_id", retailerId)
-    .single();
+import {
+  mapBlueprintReview,
+} from "@/services/extraction/query/blueprintReviewMapper";
 
-  if (error) {
-    throw error;
+export async function getBlueprint(
+  retailerId: string
+) {
+  const blueprint =
+    await loadActiveBlueprint(
+      retailerId,
+      "Footwear"
+    );
+
+  if (!blueprint) {
+    throw new Error(
+      "Active blueprint not found."
+    );
   }
 
-  return data;
+  return mapBlueprintReview(
+    blueprint
+  );
 }
