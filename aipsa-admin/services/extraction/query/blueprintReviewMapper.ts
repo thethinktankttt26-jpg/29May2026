@@ -12,6 +12,9 @@ export function mapBlueprintReview(
 
   return {
 
+    id:
+    blueprint.id,
+
     status:
       blueprint.status,
 

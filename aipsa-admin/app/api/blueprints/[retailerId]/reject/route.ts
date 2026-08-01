@@ -1,34 +1,48 @@
 import { NextResponse } from "next/server";
-import { rejectBlueprint } from "../../../../../services/discovery/blueprint/approvalService";
+import {
+  rejectBlueprint,
+} from "@/services/extraction/approval/BlueprintRejectService";
 
 export async function POST(
-  request: Request,
-  context: {
-    params: Promise<{
-      retailerId: string;
-    }>;
-  }
+  request: Request
 ) {
   try {
-    const { retailerId } = await context.params;
 
-    const blueprint = await rejectBlueprint(retailerId);
+    const {
+      blueprintId,
+    } = await request.json();
+
+    const blueprint =
+      await rejectBlueprint(
+        blueprintId
+      );
 
     return NextResponse.json({
+
       success: true,
+
       blueprint,
+
     });
+
   } catch (error) {
-    console.error("REJECT BLUEPRINT ERROR:", error);
+
+    console.error(
+      "REJECT BLUEPRINT ERROR:",
+      error
+    );
 
     return NextResponse.json(
       {
         success: false,
-        error: "Failed to reject blueprint",
+        error:
+          "Failed to reject blueprint.",
       },
       {
         status: 500,
       }
     );
+
   }
+
 }

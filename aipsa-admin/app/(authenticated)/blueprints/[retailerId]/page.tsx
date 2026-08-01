@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
 import PageHeader from "../../../../components/common/PageHeader";
-import { getBlueprint } from "../../../../services/discovery/blueprint/getBlueprint";
 import BlueprintReviewTabs from "./components/BlueprintReviewTabs";
 import BlueprintEvidencePanel from "./components/BlueprintEvidencePanel";
 import BlueprintJsonPanel from "./components/BlueprintJsonPanel";
@@ -29,12 +28,20 @@ async function handleApprove() {
   try {
     setActionLoading("approve");
 
-    const response = await fetch(
-      `/api/blueprints/${retailerId}/approve`,
-      {
-        method: "POST",
-      }
-    );
+   const response = await fetch(
+  `/api/blueprints/${retailerId}/approve`,
+  {
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/json",
+    },
+
+    body: JSON.stringify({
+      blueprintId: blueprint.id,
+    }),
+  }
+);
 
     const result = await response.json();
 
@@ -110,26 +117,43 @@ async function handleRegenerate() {
   }
 }
 
-  useEffect(() => {
-    async function load() {
-      const data = await getBlueprint(retailerId);
-      setBlueprint(data);
+ useEffect(() => {
+
+  async function load() {
+
+    const response =
+      await fetch(
+        `/api/blueprints/${retailerId}/review`
+      );
+
+    const result =
+      await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error ??
+        "Failed to load blueprint."
+      );
     }
 
-    load();
-  }, [retailerId]);
+    setBlueprint(
+      result.blueprint
+    );
+
+  }
+
+  load();
+
+}, [retailerId]);
 
   if (!blueprint) {
     return <div>Loading...</div>;
   }
 
-  const data = blueprint.blueprint || {};
+  const config = blueprint.blueprint;
 
-  const categories = data.categories || [];
-  const sale = data.sale || [];
-  const products = data.products || [];
-  const account = data.account || [];
-  const help = data.help || [];
+const fields =
+  config?.fields ?? {};
 
   return (
     <>
@@ -173,11 +197,11 @@ async function handleRegenerate() {
 
           <p>
             <strong>Confidence:</strong>{" "}
-            {blueprint.confidence_score ?? 0}%
+            {blueprint.confidence ?? 0}
           </p>
 
           <progress
-            value={blueprint.confidence_score ?? 0}
+            value={blueprint.confidence ?? 0}
             max={100}
             style={{
               width: "100%",
@@ -195,66 +219,41 @@ async function handleRegenerate() {
             gap: 16,
           }}
         >
-          <SummaryCard
-            title="Categories"
-            count={categories.length}
-          />
+         <SummaryCard
+  title="Scope"
+  count={1}
+/>
 
-          <SummaryCard
-            title="Sale"
-            count={sale.length}
-          />
+<SummaryCard
+  title="Fields"
+  count={Object.keys(fields).length}
+/>
 
-          <SummaryCard
-            title="Products"
-            count={products.length}
-          />
+<SummaryCard
+  title="Required"
+  count={
+    Object.values(fields).filter(
+      (field: any) => field.required
+    ).length
+  }
+/>
 
-          <SummaryCard
-            title="Account"
-            count={account.length}
-          />
+<SummaryCard
+  title="Version"
+  count={blueprint.version}
+/>
 
-          <SummaryCard
-            title="Help"
-            count={help.length}
-          />
+<SummaryCard
+  title="Status"
+  count={1}
+/>
         </div>
 
-        <Section title="Homepage">
-          <a
-            href={data.homepage}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {data.homepage}
-          </a>
-        </Section>
-
-        <Section
-          title="Categories"
-          items={categories}
-        />
-
-        <Section
-          title="Sale Links"
-          items={sale}
-        />
-
-        <Section
-          title="Product Links"
-          items={products}
-        />
-
-        <Section
-          title="Account Links"
-          items={account}
-        />
-
-        <Section
-          title="Help Links"
-          items={help}
-        />
+<Section
+  title="Extraction Fields"
+  items={Object.keys(fields)}
+/>
+      
 
         {/* Buttons */}
 

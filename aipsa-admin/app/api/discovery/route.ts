@@ -1,8 +1,13 @@
     import { NextResponse } from "next/server";
     import { parseHtml } from "../../../services/discovery/crawler/parseHtml";
     import { classifyLinks } from "../../../services/discovery/crawler/classifyLinks";
-    import { buildBlueprint } from "../../../services/discovery/blueprint/buildBlueprint";
-    import { saveBlueprint } from "../../../services/discovery/blueprint/blueprintService";
+    import {
+  mapDiscoveryToOnboarding,
+} from "../../../services/extraction/onboarding/DiscoveryToOnboardingMapper";
+
+import {
+  OnboardingService,
+} from "../../../services/extraction/onboarding/OnboardingService";
 
 
     export async function POST(request: Request) {
@@ -48,17 +53,30 @@
 
     const classified = classifyLinks(parsed.links);
 
-   const blueprint = await buildBlueprint(
-  retailerId,
-  url,
-  classified
-);
+ const representatives =
+  await mapDiscoveryToOnboarding(
 
-   await saveBlueprint(
-  retailerId,
-  blueprint,
-  version
-);
+    retailerId,
+
+    "DEFAULT",
+
+    classified,
+
+  );
+
+const onboarding =
+  new OnboardingService();
+
+const result =
+  await onboarding.onboard({
+
+    retailerId,
+
+    category: "DEFAULT",
+
+    representatives,
+
+  });
     return NextResponse.json({
 
     success: true,

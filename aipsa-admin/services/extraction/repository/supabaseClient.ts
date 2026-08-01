@@ -9,8 +9,8 @@ dotenv.config({
 const supabaseUrl =
   process.env.NEXT_PUBLIC_SUPABASE_URL;
 
-const supabaseAnonKey =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const serviceRoleKey =
+  process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!supabaseUrl) {
   throw new Error(
@@ -18,14 +18,20 @@ if (!supabaseUrl) {
   );
 }
 
-if (!supabaseAnonKey) {
+if (!serviceRoleKey) {
   throw new Error(
-    "NEXT_PUBLIC_SUPABASE_ANON_KEY is not configured."
+    "SUPABASE_SERVICE_ROLE_KEY is not configured."
   );
 }
 
 export const supabase =
   createClient(
     supabaseUrl,
-    supabaseAnonKey
+    serviceRoleKey,
+    {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    }
   );

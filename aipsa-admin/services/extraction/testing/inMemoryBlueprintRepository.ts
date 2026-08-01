@@ -60,6 +60,27 @@ export class InMemoryBlueprintRepository
 
 }
 
+async getLatest(
+  retailerId: string
+): Promise<BlueprintRecord | null> {
+
+  const latest =
+    this.blueprints
+
+      .filter(
+        blueprint =>
+          blueprint.retailerId === retailerId
+      )
+
+      .sort(
+        (a, b) =>
+          b.version - a.version
+      )[0];
+
+  return latest ?? null;
+
+}
+
   async getActive(
     retailerId: string,
     category: string

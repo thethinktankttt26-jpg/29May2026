@@ -8,7 +8,9 @@ import {
 
 export interface BlueprintReview {
 
-  status: string;
+    id: string;
+  
+    status: string;
 
   version: number;
 

@@ -4,12 +4,11 @@ import { useEffect, useState } from "react";
 
 import PageHeader from "../../../components/common/PageHeader";
 import { loadRetailers } from "../../../services/retailers/retailerService";
-import { getBlueprint } from "../../../services/discovery/blueprint/getBlueprint";
 import { useRouter } from "next/navigation";
 
 export default function BlueprintPage() {
 
-    const router = useRouter();
+  const router = useRouter();
 
   const [rows, setRows] = useState<any[]>([]);
 
@@ -25,14 +24,28 @@ export default function BlueprintPage() {
 
         try {
 
-         const blueprint =
-    await getBlueprint(retailer.id);
+          const response =
+            await fetch(
+              `/api/blueprints/${retailer.id}/review`
+            );
 
-console.log("FULL BLUEPRINT:", blueprint);
+          if (!response.ok) {
+
+            result.push({
+              retailer,
+              blueprint: null,
+            });
+
+            continue;
+
+          }
+
+          const review =
+            await response.json();
 
           result.push({
             retailer,
-            blueprint,
+            blueprint: review.blueprint,
           });
 
         } catch {
@@ -78,7 +91,7 @@ console.log("FULL BLUEPRINT:", blueprint);
             <th align="left">Retailer</th>
             <th align="left">Status</th>
             <th align="left">Confidence</th>
-            <th align="left">Categories</th>
+            <th align="left">Fields</th>
             <th align="left">Action</th>
 
           </tr>
@@ -97,7 +110,9 @@ console.log("FULL BLUEPRINT:", blueprint);
               }}
             >
 
-              <td>{row.retailer.retailer_name}</td>
+              <td>
+                {row.retailer.retailer_name}
+              </td>
 
               <td>
                 {row.blueprint
@@ -107,31 +122,35 @@ console.log("FULL BLUEPRINT:", blueprint);
 
               <td>
                 {row.blueprint
-                  ? row.blueprint.confidence_score
+                  ? row.blueprint.confidence
                   : "-"}
               </td>
 
               <td>
                 {row.blueprint
-                  ? row.blueprint.blueprint.categories.length
+                  ? Object.keys(
+                      row.blueprint.blueprint?.fields ?? {}
+                    ).length
                   : "-"}
               </td>
 
               <td>
-  {row.blueprint && (
-  
-<button
-  onClick={() =>
-    router.push(
-      `/blueprints/${row.retailer.id}`
-    )
-  }
->
-  View
-</button>
 
-  )}
-</td>
+                {row.blueprint && (
+
+                  <button
+                    onClick={() =>
+                      router.push(
+                        `/blueprints/${row.retailer.id}`
+                      )
+                    }
+                  >
+                    View
+                  </button>
+
+                )}
+
+              </td>
 
             </tr>
 

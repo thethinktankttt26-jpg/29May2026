@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import {
-  loadActiveBlueprint,
+  loadLatestBlueprint,
 } from "@/services/extraction/query/BlueprintQueryService";
 
 import {
@@ -24,10 +24,9 @@ export async function GET(
     } = await context.params;
 
     const blueprint =
-      await loadActiveBlueprint(
-        retailerId,
-        "Footwear"
-      );
+  await loadLatestBlueprint(
+    retailerId
+  );
 
     if (!blueprint) {
 

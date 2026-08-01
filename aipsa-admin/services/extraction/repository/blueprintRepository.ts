@@ -13,6 +13,10 @@ getById(
   blueprintId: string
 ): Promise<BlueprintRecord | null>;
 
+getLatest(
+  retailerId: string
+): Promise<BlueprintRecord | null>;
+
   getActive(
     retailerId: string,
     category: string

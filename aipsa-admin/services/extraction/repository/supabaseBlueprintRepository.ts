@@ -122,6 +122,71 @@ async getById(
 
 }
 
+async getLatest(
+  retailerId: string
+): Promise<BlueprintRecord | null> {
+
+  const { data, error } =
+    await supabase
+      .from("extraction_blueprints")
+      .select("*")
+      .eq(
+        "retailer_id",
+        retailerId
+      )
+      .order("version", {
+        ascending: false,
+      })
+      .limit(1)
+      .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return {
+    id: data.id,
+    retailerId: data.retailer_id,
+    category: data.category,
+    version: data.version,
+    status: data.status,
+    confidence: Number(data.confidence),
+
+    blueprint:
+      data.extraction_config,
+
+    extractionConfig:
+      data.extraction_config,
+
+    evidence:
+      data.evidence,
+
+    createdBy:
+      data.created_by,
+
+    notes:
+      data.notes,
+
+    createdAt:
+      new Date(data.created_at),
+
+    activatedAt:
+      data.activated_at
+        ? new Date(data.activated_at)
+        : null,
+
+    archivedAt:
+      data.archived_at
+        ? new Date(data.archived_at)
+        : null,
+  };
+
+}
+
   async getActive(
     retailerId: string,
     category: string
@@ -284,23 +349,55 @@ createdBy: data.created_by,
 }
 
   async activate(
-    blueprintId: string
-  ): Promise<void> {
+  blueprintId: string
+): Promise<void> {
 
-    throw new Error(
-      "Not implemented."
-    );
+  const { error } =
+    await supabase
+      .from("extraction_blueprints")
+      .update({
 
+        status: "ACTIVE",
+
+        activated_at:
+          new Date().toISOString(),
+
+      })
+      .eq(
+        "id",
+        blueprintId
+      );
+
+  if (error) {
+    throw error;
   }
 
-  async archive(
-    blueprintId: string
-  ): Promise<void> {
+}
 
-    throw new Error(
-      "Not implemented."
-    );
+ async archive(
+  blueprintId: string
+): Promise<void> {
 
+  const { error } =
+    await supabase
+      .from("extraction_blueprints")
+      .update({
+
+        status: "ARCHIVED",
+
+        archived_at:
+          new Date().toISOString(),
+
+      })
+      .eq(
+        "id",
+        blueprintId
+      );
+
+  if (error) {
+    throw error;
   }
+
+}
 
 }

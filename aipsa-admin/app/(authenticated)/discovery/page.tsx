@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import PageHeader from "../../../components/common/PageHeader";
 import { loadRetailers } from "../../../services/retailers/retailerService";
 import { createDiscovery } from "../../../services/discovery/discoveryService";
-import { getDiscoveryStatus } from "../../../services/discovery/discoveryQueries";
 import { loadBlueprint } from "../../../services/discovery/blueprint/loadBlueprint";
 
 
@@ -20,12 +19,51 @@ export default function DiscoveryPage() {
 
   const retailerData = await loadRetailers();
 
-  const discoveryData =
-    await getDiscoveryStatus();
+  const blueprintData = [];
 
-  setRetailers(retailerData);
+for (const retailer of retailerData) {
 
-  setDiscoveryStatus(discoveryData);
+const response =
+  await fetch(
+    `/api/blueprints/${retailer.id}/review`
+  );
+
+if (!response.ok) {
+
+  blueprintData.push({
+
+    retailer_id:
+      retailer.id,
+
+    status:
+      "NOT_STARTED",
+
+  });
+
+  continue;
+
+}
+
+const review =
+  await response.json();
+
+blueprintData.push({
+
+  retailer_id:
+    retailer.id,
+
+  status:
+    review.blueprint.status,
+
+});
+
+}
+
+setRetailers(retailerData);
+
+setDiscoveryStatus(
+  blueprintData
+);
 
 }
 
@@ -88,7 +126,7 @@ export default function DiscoveryPage() {
 
     const status = discovery
       ? discovery.status
-      : "Not Started";
+      : "NOT_STARTED";
 
     let background = "#627db4";
 
@@ -150,8 +188,22 @@ const response = await fetch("/api/discovery", {
 const result = await response.json();
 
 if (!response.ok) {
-  alert(result.error);
+
+  console.error(
+    "Discovery API Error:",
+    result
+  );
+
+  alert(
+    JSON.stringify(
+      result,
+      null,
+      2
+    )
+  );
+
   return;
+
 }
 
 console.log(result);
