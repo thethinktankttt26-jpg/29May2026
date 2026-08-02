@@ -8,6 +8,8 @@ import BlueprintReviewTabs from "./components/BlueprintReviewTabs";
 import BlueprintEvidencePanel from "./components/BlueprintEvidencePanel";
 import BlueprintJsonPanel from "./components/BlueprintJsonPanel";
 import BlueprintHtmlPanel from "./components/BlueprintHtmlPanel";
+import BlueprintHistoryPanel
+from "./components/BlueprintHistoryPanel";
 
 export default function BlueprintDetailsPage() {
   const params = useParams();
@@ -21,6 +23,8 @@ const [actionLoading, setActionLoading] = useState<
   "approve" | "reject" | "regenerate" | null
 >(null);
 
+const [history, setHistory] =
+  useState<any[]>([]);
   
 async function handleApprove() {
   if (actionLoading) return;
@@ -140,6 +144,22 @@ async function handleRegenerate() {
       result.blueprint
     );
 
+    const historyResponse =
+  await fetch(
+    `/api/blueprints/${retailerId}/history`
+  );
+
+if (historyResponse.ok) {
+
+  const historyResult =
+    await historyResponse.json();
+
+  setHistory(
+    historyResult.history
+  );
+
+}
+
   }
 
   load();
@@ -253,6 +273,10 @@ const fields =
   title="Extraction Fields"
   items={Object.keys(fields)}
 />
+
+<BlueprintHistoryPanel
+  history={history}
+/>
       
 
         {/* Buttons */}
@@ -268,12 +292,12 @@ const fields =
   onClick={handleApprove}
   disabled={
     actionLoading !== null ||
-    blueprint.status === "APPROVED"
+    blueprint.status === "ACTIVE"
   }
   style={{
     cursor:
       actionLoading !== null ||
-      blueprint.status === "APPROVED"
+      blueprint.status === "ACTIVE"
         ? "not-allowed"
         : "pointer",
     padding: "10px 18px",
@@ -284,15 +308,15 @@ const fields =
     fontWeight: 600,
     opacity:
       actionLoading !== null ||
-      blueprint.status === "APPROVED"
+      blueprint.status === "ACTIVE"
         ? 0.6
         : 1,
   }}
 >
   {actionLoading === "approve"
     ? "Approving..."
-    : blueprint.status === "APPROVED"
-      ? "Approved"
+    : blueprint.status === "ACTIVE"
+      ? "Active"
       : "Approve Blueprint"}
 </button>
 

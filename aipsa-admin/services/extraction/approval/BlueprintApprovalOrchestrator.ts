@@ -33,6 +33,21 @@ export class BlueprintApprovalOrchestrator {
         blueprint.category
       );
 
+    const reviewCandidates =
+  history.filter(
+    item =>
+      item.status === "UNDER_REVIEW" &&
+      item.id !== blueprint.id
+  );
+
+for (const candidate of reviewCandidates) {
+
+  await this.repository.reject(
+    candidate.id
+  );
+
+}
+
     const active =
       history.find(
         item =>

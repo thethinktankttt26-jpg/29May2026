@@ -1,8 +1,8 @@
 export type BlueprintLifecycleState =
-  | "DRAFT"
-  | "REVIEW"
+  | "UNDER_REVIEW"
   | "ACTIVE"
-  | "RETIRED";
+  | "ARCHIVED"
+  | "REJECTED";
 
 export interface LifecycleDecision {
 

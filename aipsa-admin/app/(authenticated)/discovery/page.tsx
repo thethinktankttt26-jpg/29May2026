@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import PageHeader from "../../../components/common/PageHeader";
 import { loadRetailers } from "../../../services/retailers/retailerService";
 import { createDiscovery } from "../../../services/discovery/discoveryService";
-import { loadBlueprint } from "../../../services/discovery/blueprint/loadBlueprint";
 
 
 export default function DiscoveryPage() {
@@ -214,9 +213,6 @@ await createDiscovery(
   retailer.base_url
 );
 
-const blueprint = await loadBlueprint(retailer.id);
-
-console.log("LOADED BLUEPRINT:", blueprint);
 
 alert("Blueprint generated successfully.");
 

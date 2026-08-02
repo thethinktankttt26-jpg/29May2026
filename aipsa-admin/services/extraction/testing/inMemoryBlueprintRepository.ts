@@ -182,8 +182,26 @@ async getLatest(
 
       }
 
+
+    }
+    
+
+  }
+
+  async reject(
+  blueprintId: string
+): Promise<void> {
+
+  for (const blueprint of this.blueprints) {
+
+    if (blueprint.id === blueprintId) {
+
+      blueprint.status = "REJECTED";
+
     }
 
   }
+
+}
 
 }

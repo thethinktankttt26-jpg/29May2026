@@ -1,94 +1,97 @@
+import {
+  BlueprintRecord,
+} from "../extraction/repository/blueprintRepositoryTypes";
+
 export type BlueprintValidationResult = {
+
   valid: boolean;
+
   errors: string[];
+
   warnings: string[];
-};
 
-export type BlueprintForValidation = {
-  blueprint?: {
-    homepage?: string;
-    categories?: string[];
-    sale?: string[];
-    products?: string[];
-    account?: string[];
-    help?: string[];
-  };
-
-  confidence_score?: number;
-  status?: string;
 };
 
 export function validateBlueprint(
-  record: BlueprintForValidation
+  blueprint: BlueprintRecord
 ): BlueprintValidationResult {
+
   const errors: string[] = [];
+
   const warnings: string[] = [];
 
-  const blueprint = record.blueprint;
+  const config =
+    blueprint.extractionConfig;
 
-  // Blueprint must exist
+  if (!config) {
 
-  if (!blueprint) {
-    errors.push("Blueprint data is missing.");
+    errors.push(
+      "Extraction configuration is missing."
+    );
 
     return {
+
       valid: false,
+
       errors,
+
       warnings,
+
     };
+
   }
 
-  // Homepage is required
+  // At least one extraction field is required
 
-  if (!blueprint.homepage?.trim()) {
-    errors.push("Homepage is missing.");
+  const fieldCount =
+    Object.keys(
+      config.fields ?? {}
+    ).length;
+
+  if (fieldCount === 0) {
+
+    errors.push(
+      "At least one extraction field is required."
+    );
+
   }
 
-  // At least one configured retailer category is required
+  // Confidence
 
   if (
-    !Array.isArray(blueprint.categories) ||
-    blueprint.categories.length === 0
+    blueprint.confidence < 0 ||
+    blueprint.confidence > 1
   ) {
+
     errors.push(
-      "At least one configured retailer category is required."
+      "Confidence must be between 0 and 1."
     );
+
   }
 
-  // At least one product link must be discovered
+  // Only UNDER_REVIEW blueprints
+  // may be validated
 
   if (
-    !Array.isArray(blueprint.products) ||
-    blueprint.products.length === 0
+    blueprint.status !==
+    "UNDER_REVIEW"
   ) {
+
     errors.push(
-      "At least one product link must be discovered."
+      "Only UNDER_REVIEW blueprints can be validated."
     );
-  }
 
-  // Confidence score must be valid
-
-  if (
-    typeof record.confidence_score !== "number" ||
-    record.confidence_score < 0 ||
-    record.confidence_score > 100
-  ) {
-    errors.push(
-      "Confidence score must be between 0 and 100."
-    );
-  }
-
-  // Only DRAFT blueprints can proceed through validation
-
-  if (record.status !== "DRAFT") {
-    errors.push(
-      "Only a DRAFT blueprint can be validated for approval."
-    );
   }
 
   return {
-    valid: errors.length === 0,
+
+    valid:
+      errors.length === 0,
+
     errors,
+
     warnings,
+
   };
+
 }

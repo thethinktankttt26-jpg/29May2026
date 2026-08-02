@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { supabase } from "../../../../../services/supabase/client";
+import {
+  loadBlueprintForValidation,
+} from "@/services/extraction/query/loadBlueprintForValidation";
 import { validateBlueprint } from "../../../../../services/validation/validateBlueprint";
 
 export async function POST(
@@ -13,15 +15,16 @@ export async function POST(
   try {
     const { retailerId } = await context.params;
 
-    const { data: blueprint, error } = await supabase
-      .from("retailer_blueprints")
-      .select("*")
-      .eq("retailer_id", retailerId)
-      .single();
+    const blueprint =
+  await loadBlueprintForValidation(
+    retailerId
+  );
 
-    if (error) {
-      throw error;
-    }
+if (!blueprint) {
+  throw new Error(
+    "Blueprint not found."
+  );
+}
 
     const validation = validateBlueprint(blueprint);
 

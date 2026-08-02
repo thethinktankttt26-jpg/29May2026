@@ -400,4 +400,27 @@ createdBy: data.created_by,
 
 }
 
+async reject(
+  blueprintId: string
+): Promise<void> {
+
+  const { error } =
+    await supabase
+      .from("extraction_blueprints")
+      .update({
+
+        status: "REJECTED",
+
+      })
+      .eq(
+        "id",
+        blueprintId
+      );
+
+  if (error) {
+    throw error;
+  }
+
+}
+
 }

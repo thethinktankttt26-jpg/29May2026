@@ -41,10 +41,10 @@ export class LifecycleManager {
 
       version,
 
-      state: "RETIRED",
+      state: "ARCHIVED",
 
       reason:
-        "Blueprint retired.",
+        "Blueprint archived.",
 
     };
 

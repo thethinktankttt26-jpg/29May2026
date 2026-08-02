@@ -8,11 +8,10 @@ import {
 
 
 export type BlueprintStatus =
-  | "DRAFT"
   | "UNDER_REVIEW"
-  | "APPROVED"
   | "ACTIVE"
-  | "ARCHIVED";
+  | "ARCHIVED"
+  | "REJECTED";
 
 export type BlueprintCreatedBy =
   | "AI"

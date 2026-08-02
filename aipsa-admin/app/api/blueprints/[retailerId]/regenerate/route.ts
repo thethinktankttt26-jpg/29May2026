@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabase } from "../../../../../services/supabase/client";
-import { prepareBlueprintRegeneration } from "../../../../../services/discovery/blueprint/regenerationService";
+import {
+  prepareBlueprintRegeneration,
+} from "@/services/extraction/regeneration/BlueprintRegenerationService";
 
 export async function POST(
   request: Request,
@@ -76,33 +78,29 @@ export async function POST(
 
     // 4. Load regenerated blueprint
 
-    const {
-      data: blueprint,
-      error: blueprintError,
-    } = await supabase
-      .from("retailer_blueprints")
-      .select("*")
-      .eq("retailer_id", retailerId)
-      .single();
+   const reviewResponse =
+  await fetch(
+    new URL(
+      `/api/blueprints/${retailerId}/review`,
+      request.url
+    )
+  );
 
-    console.log(
-      "REGENERATE BLUEPRINT:",
-      blueprint
-    );
+const reviewResult =
+  await reviewResponse.json();
 
-    console.log(
-      "REGENERATE BLUEPRINT ERROR:",
-      blueprintError
-    );
+if (!reviewResponse.ok) {
+  throw new Error(
+    reviewResult.error ??
+      "Failed to load regenerated blueprint."
+  );
+}
 
-    if (blueprintError) {
-      throw blueprintError;
-    }
-
-    return NextResponse.json({
-      success: true,
-      blueprint,
-    });
+return NextResponse.json({
+  success: true,
+  blueprint:
+    reviewResult.blueprint,
+});
   } catch (error) {
     console.error(
       "REGENERATE BLUEPRINT ERROR:",

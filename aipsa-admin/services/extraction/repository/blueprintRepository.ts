@@ -45,4 +45,8 @@ getLatest(
     blueprintId: string
   ): Promise<void>;
 
+  reject(
+  blueprintId: string
+): Promise<void>;
+
 }
