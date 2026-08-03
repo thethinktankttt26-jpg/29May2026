@@ -16,13 +16,19 @@ export async function loadLatestBlueprint(
   const history =
     await repository.getHistory(
       retailerId,
-      "DEFAULT"
+      "/"
     );
 
-  if (history.length === 0) {
-    return null;
+  if (history.length > 0) {
+    return history[0];
   }
 
-  return history[0];
+  // Fallback for any category (temporary during onboarding)
+  const latest =
+    await repository.getLatest(
+      retailerId
+    );
+
+  return latest;
 
 }

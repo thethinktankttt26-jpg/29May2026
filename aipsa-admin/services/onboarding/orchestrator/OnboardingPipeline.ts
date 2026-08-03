@@ -43,6 +43,10 @@ import {
   RepresentativeSelectionEngine,
 } from "../../extraction/representative-selection/representativeSelectionEngine";
 
+import {
+  buildOnboardingInput,
+} from "../../extraction/onboarding/buildOnboardingInput";
+
 export class OnboardingPipeline {
 
  constructor(
@@ -154,6 +158,20 @@ const representatives =
 
   );
 
+  console.log(
+  "DISCOVERED PRODUCTS:",
+  discoveredProducts.length
+);
+
+console.log(
+  "REPRESENTATIVES:",
+  JSON.stringify(
+    representatives,
+    null,
+    2
+  )
+);
+
 if (
   representatives.products.length === 0
 ) {
@@ -169,19 +187,29 @@ if (
   continue;
 }
 
-await this.blueprintGenerationPipeline.generate({
+const onboardingInput =
+  await buildOnboardingInput(
 
-  retailerId,
+    retailerId,
 
-  category:
     category.categoryUrl,
 
-  reducedHtml:
-    firstRepresentative.reducedHtml,
+    representatives,
 
-  representatives,
+  );
 
-});
+  console.log(
+  "ONBOARDING INPUT:",
+  JSON.stringify(
+    onboardingInput,
+    null,
+    2
+  )
+);
+
+await this.blueprintGenerationPipeline.generate(
+  onboardingInput
+);
 
     const runtime =
   await this.runtimeConfigurationService.generate(

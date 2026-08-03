@@ -1,13 +1,16 @@
-    import { NextResponse } from "next/server";
-    import { parseHtml } from "../../../services/discovery/crawler/parseHtml";
-    import { classifyLinks } from "../../../services/discovery/crawler/classifyLinks";
-    import {
-  mapDiscoveryToOnboarding,
-} from "../../../services/extraction/onboarding/DiscoveryToOnboardingMapper";
+import { NextResponse } from "next/server";
 
 import {
   OnboardingService,
 } from "../../../services/extraction/onboarding/OnboardingService";
+
+import {
+  DiscoveryEngine,
+} from "../../../services/discovery/DiscoveryEngine";
+
+import {
+  buildRepresentativeSet,
+} from "../../../services/extraction/representative-selection/buildRepresentativeSet";
 
 
     export async function POST(request: Request) {
@@ -47,53 +50,74 @@ import {
 
     }
 
-    const html = await response.text();
+const discovery =
+  new DiscoveryEngine();
 
-    const parsed = parseHtml(html);
-
-    const classified = classifyLinks(parsed.links);
-
- const representatives =
-  await mapDiscoveryToOnboarding(
+const result =
+  await discovery.execute({
 
     retailerId,
 
-    "DEFAULT",
+    homepageUrl: url,
 
-    classified,
+  });
 
-  );
+console.log(
+  "DISCOVERY RESULT:",
+  JSON.stringify(
+    result.productDiscovery,
+    null,
+    2
+  )
+);
 
 const onboarding =
   new OnboardingService();
 
-const result =
+for (const category of result.productDiscovery) {
+
+  if (
+    category.discovery.status !== "SUCCESS"
+  ) {
+    continue;
+  }
+
+  if (
+    category.discovery.products.length === 0
+  ) {
+    continue;
+  }
+
+  const representatives =
+    await buildRepresentativeSet(
+
+      retailerId,
+
+      category.categoryUrl,
+
+      category.discovery.products,
+
+    );
+
   await onboarding.onboard({
 
     retailerId,
 
-    category: "DEFAULT",
+    category:
+      category.categoryUrl,
 
     representatives,
 
   });
-    return NextResponse.json({
+
+}
+
+return NextResponse.json({
 
     success: true,
 
-    title: parsed.title,
-
-    totalLinks: parsed.links.length,
-
-    categories: classified.categories,
-
-    sale: classified.sale,
-
-    products: classified.products,
-
-    account: classified.account,
-
-    help: classified.help,
+  productDiscovery:
+  result.productDiscovery,
 
     });
 

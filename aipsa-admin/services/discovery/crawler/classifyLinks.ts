@@ -59,14 +59,20 @@ export function classifyLinks(
 
     else if (
 
-      url.includes("/product") ||
-      url.includes("/p/")
+  url.includes("/product") ||
+  url.includes("/products/") ||
+  url.includes("/p/") ||
+  url.includes("/item/") ||
+  url.includes("/dp/") ||
 
-    ) {
+  // Next UK
+  url.includes("/style/")
 
-      result.products.push(link);
+) {
 
-    }
+  result.products.push(link);
+
+}
 
     else if (
 
@@ -100,6 +106,15 @@ export function classifyLinks(
     }
 
   }
+
+  console.log(
+  "CLASSIFIED LINKS:",
+  {
+    categories: result.categories.length,
+    products: result.products.length,
+    sale: result.sale.length,
+  }
+);
 
   return result;
 

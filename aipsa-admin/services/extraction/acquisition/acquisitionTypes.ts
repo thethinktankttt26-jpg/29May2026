@@ -1,6 +1,7 @@
 export type ProductPageAcquisitionMethod =
   | "DIRECT_HTTP"
   | "BROWSER"
+  | "BRIGHT_DATA"
   | "CONTROLLED_SAMPLE";
 
 export type ProductPageAcquisitionStatus =

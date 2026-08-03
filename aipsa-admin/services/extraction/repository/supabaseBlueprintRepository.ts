@@ -53,18 +53,22 @@ export class SupabaseBlueprintRepository
     const { error } = await supabase
       .from("extraction_blueprints")
       .insert({
-        retailer_id: blueprint.retailerId,
-        category: blueprint.category,
-        version,
-        status: blueprint.status,
-        confidence: blueprint.confidence,
-        extraction_config: blueprint.extractionConfig,
-        created_by: blueprint.createdBy,
-        notes: blueprint.notes,
-        created_at: blueprint.createdAt,
-        activated_at: blueprint.activatedAt,
-        archived_at: blueprint.archivedAt,
-      });
+  retailer_id: blueprint.retailerId,
+  category: blueprint.category,
+  version,
+  status: blueprint.status,
+  confidence: blueprint.confidence,
+
+  evidence: blueprint.evidence,
+
+  extraction_config: blueprint.extractionConfig,
+
+  created_by: blueprint.createdBy,
+  notes: blueprint.notes,
+  created_at: blueprint.createdAt,
+  activated_at: blueprint.activatedAt,
+  archived_at: blueprint.archivedAt,
+});
 
     if (error) {
       throw error;

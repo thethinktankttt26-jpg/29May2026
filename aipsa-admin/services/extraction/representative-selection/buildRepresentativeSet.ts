@@ -20,6 +20,12 @@ export async function buildRepresentativeSet(
 
 ): Promise<RepresentativeProductSet> {
 
+    console.log(
+  "BUILD REPRESENTATIVE SET - PRODUCT URLS:",
+  productUrls.length,
+  productUrls
+);
+
   const discovery =
     await discoverRepresentativeProducts({
 

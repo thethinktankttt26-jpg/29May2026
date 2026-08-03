@@ -26,6 +26,10 @@ import {
   discoverProducts,
 } from "./products/discoverProducts";
 
+import {
+  filterCategoryPages,
+} from "./categories/filterCategoryPages";
+
 export class DiscoveryEngine {
 
   async execute(
@@ -64,7 +68,10 @@ export class DiscoveryEngine {
       );
 
     const parsed =
-      parseHtml(html);
+  parseHtml(
+    html,
+    request.homepageUrl
+  );
 
     const classified =
       classifyLinks(
@@ -82,28 +89,44 @@ export class DiscoveryEngine {
 
       );
 
-    const productDiscovery =
+
+  const productDiscovery =
   await Promise.all(
 
-    blueprint.categories.map(
+    blueprint.categoryPages.map(
 
-      async (categoryUrl) => ({
+      async (categoryUrl) => {
 
-        categoryUrl,
-
-        discovery:
-
+        const discovery =
           await discoverProducts(
             categoryUrl
-          ),
+          );
 
-      })
+        return {
+
+          categoryUrl,
+
+          discovery: {
+
+            ...discovery,
+
+            products:
+              discovery.products.slice(
+                0,
+                4
+              ),
+
+          },
+
+        };
+
+      }
 
     )
 
   );
 
-    return {
+      return {
 
       blueprint,
 

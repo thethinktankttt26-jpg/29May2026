@@ -23,8 +23,26 @@ export async function buildReducedRepresentativePages(
       representatives
     );
 
-  return reduceRepresentativePages(
-    acquisition
+  const reduction =
+    reduceRepresentativePages(
+      acquisition
+    );
+
+  reduction.pages.forEach(
+    (page, index) => {
+
+      if (
+        representatives.products[index]
+      ) {
+        representatives.products[
+          index
+        ].reducedHtml =
+          page.reducedHtml;
+      }
+
+    }
   );
+
+  return reduction;
 
 }

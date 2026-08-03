@@ -13,21 +13,34 @@ export async function discoverRepresentativeProducts(
 
   const discovered = [];
 
-  for (const url of request.productUrls) {
+for (const url of request.productUrls) {
 
-    discovered.push(
+  try {
 
+    const product =
       await discoverRepresentativeProduct(
 
         url,
 
         request.category,
 
-      )
+      );
+
+    discovered.push(product);
+
+  } catch (error) {
+
+    console.log(
+
+      "SKIPPING BLOCKED PRODUCT:",
+
+      url
 
     );
 
   }
+
+}
 
   return {
 

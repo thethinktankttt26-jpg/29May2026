@@ -2,19 +2,21 @@ import { ClassifiedLinks } from "../crawler/classifyLinks";
 import { getRetailerCategories } from "../../retailers/retailerCategoryService";
 
 export interface RetailerBlueprint {
-  homepage: string;
+    homepage: string;
 
-  categories: string[];
+    supportedCategories: string[];
 
-  sale: string[];
+    categoryPages: string[];
 
-  products: string[];
+    sale: string[];
 
-  account: string[];
+    products: string[];
 
-  help: string[];
+    account: string[];
 
-  discoveredAt: string;
+    help: string[];
+
+    discoveredAt: string;
 }
 
 export async function buildBlueprint(
@@ -31,18 +33,30 @@ export async function buildBlueprint(
   );
 
   return {
-    homepage,
 
-    categories: retailerCategories,
+  homepage,
 
-    sale: classified.sale,
+  supportedCategories:
+    retailerCategories,
 
-    products: classified.products,
+  categoryPages:
+    classified.categories,
 
-    account: classified.account,
+  sale:
+    classified.sale,
 
-    help: classified.help,
+  products:
+    classified.products,
 
-    discoveredAt: new Date().toISOString(),
-  };
+  account:
+    classified.account,
+
+  help:
+    classified.help,
+
+  discoveredAt:
+    new Date().toISOString(),
+
+};
+
 }

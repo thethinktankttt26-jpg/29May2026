@@ -8,7 +8,10 @@ export interface ParsedDiscovery {
   $: cheerio.CheerioAPI;
 }
 
-export function parseHtml(html: string): ParsedDiscovery {
+export function parseHtml(
+  html: string,
+  baseUrl?: string
+): ParsedDiscovery {
   const $ = cheerio.load(html);
 
   const title = $("title").text().trim();
@@ -16,12 +19,35 @@ export function parseHtml(html: string): ParsedDiscovery {
   const links: string[] = [];
 
   $("a").each((_, element) => {
-    const href = $(element).attr("href");
 
-    if (!href) return;
+  const href =
+    $(element).attr("href");
 
-    links.push(href);
-  });
+  if (!href) {
+    return;
+  }
+
+  try {
+
+    const absoluteUrl =
+      baseUrl
+        ? new URL(
+            href,
+            baseUrl
+          ).toString()
+        : href;
+
+    links.push(
+      absoluteUrl
+    );
+
+  } catch {
+
+    // Ignore invalid URLs
+
+  }
+
+});
 
   return {
     title,

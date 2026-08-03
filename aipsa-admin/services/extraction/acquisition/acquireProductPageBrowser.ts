@@ -12,11 +12,26 @@ export async function acquireProductPageBrowser(
   let browser;
 
   try {
-    browser = await chromium.launch({
-      headless: true,
-    });
+    const browserEndpoint =
+  process.env.BRIGHTDATA_BROWSER_WSS;
 
-    const page = await browser.newPage();
+if (!browserEndpoint) {
+  throw new Error(
+    "BRIGHTDATA_BROWSER_WSS is not configured."
+  );
+}
+
+browser =
+  await chromium.connectOverCDP(
+    browserEndpoint
+  );
+
+    const context =
+  browser.contexts()[0] ??
+  await browser.newContext();
+
+const page =
+  await context.newPage();
 
     const response = await page.goto(requestedUrl, {
       waitUntil: "domcontentloaded",
