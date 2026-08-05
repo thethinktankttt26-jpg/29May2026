@@ -1,17 +1,31 @@
-import { chromium } from "playwright";
+import {
+  getBrowser,
+  resetBrowser,
+} from "./BrightDataBrowser";
 
 import {
   ProductPageAcquisitionResult,
 } from "./acquisitionTypes";
 
-export async function acquireProductPageBrightData(
+import {
+  validateProductPage,
+} from "./productPageValidator";
+
+import {
+  RetailerBrowserSessionManager,
+} from "./RetailerBrowserSessionManager";
+
+const sessionManager =
+  new RetailerBrowserSessionManager();
+
+
+async function acquireProductPageBrightDataInternal(
   requestedUrl: string
 ): Promise<ProductPageAcquisitionResult> {
 
   const acquiredAt =
     new Date().toISOString();
 
-  let browser;
 
   try {
 
@@ -45,21 +59,9 @@ export async function acquireProductPageBrightData(
 
     }
 
-    console.log(
-  "BRIGHT DATA: Connecting..."
-);
-    browser =
-      await chromium.connectOverCDP(
-        browserEndpoint
-      );
-
-      console.log(
-  "BRIGHT DATA: Connected"
-);
 
     const context =
-      browser.contexts()[0] ??
-      await browser.newContext();
+  await sessionManager.getContext();
 
     const page =
       await context.newPage();
@@ -77,6 +79,16 @@ console.log(
           timeout: 60000,
         }
       );
+
+      console.log(
+  "PAGE TITLE:",
+  await page.title()
+);
+
+console.log(
+  "CURRENT URL:",
+  page.url()
+);
 
     if (!response) {
 
@@ -107,7 +119,59 @@ console.log(
     }
 
     const html =
-      await page.content();
+  await page.content();
+
+  const validation =
+  validateProductPage(
+    html
+  );
+
+if (!validation.valid) {
+
+  console.log(
+    "INVALID PRODUCT PAGE:",
+    validation.reason,
+    "- resetting browser session."
+  );
+
+  await sessionManager.reset();
+
+  return {
+
+    requestedUrl,
+
+    finalUrl:
+      page.url(),
+
+    html,
+
+    method: "BROWSER",
+
+    status: "FAILED",
+
+    httpStatus:
+      response.status(),
+
+    contentType:
+      response.headers()["content-type"] ??
+      null,
+
+    acquiredAt,
+
+    error:
+      validation.reason,
+
+  };
+
+}
+
+console.log(
+  "FIRST 500 HTML CHARS:"
+);
+
+console.log(
+  html.substring(0, 500)
+);
 
       console.log(
   "BRIGHT DATA SUCCESS:",
@@ -170,14 +234,35 @@ console.log(
 
     };
 
-  } finally {
+  }
 
-    if (browser) {
+}
 
-      await browser.close();
+export async function acquireProductPageBrightData(
+  requestedUrl: string
+): Promise<ProductPageAcquisitionResult> {
 
-    }
+  const firstAttempt =
+    await acquireProductPageBrightDataInternal(
+      requestedUrl
+    );
+
+  if (
+    firstAttempt.status === "SUCCESS"
+  ) {
+
+    return firstAttempt;
 
   }
+
+  console.log(
+    "Retrying Bright Data with a fresh browser session..."
+  );
+
+  await resetBrowser();
+
+  return acquireProductPageBrightDataInternal(
+    requestedUrl
+  );
 
 }

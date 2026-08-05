@@ -30,11 +30,32 @@ import {
   filterCategoryPages,
 } from "./categories/filterCategoryPages";
 
+import {
+  closeBrowser,
+} from "../extraction/acquisition/BrightDataBrowser";
+
+import {
+  clearCache,
+} from "../extraction/acquisition/ProductAcquisitionCache";
+
 export class DiscoveryEngine {
 
   async execute(
     request: DiscoveryRequest
   ): Promise<DiscoveryResult> {
+
+    try {
+
+    // existing DiscoveryEngine code
+
+}
+finally {
+
+    clearCache();
+
+    await closeBrowser();
+
+}
 
     /*
       Existing Phase 5 flow
