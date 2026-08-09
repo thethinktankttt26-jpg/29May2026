@@ -14,9 +14,9 @@ export class InMemoryBlueprintRepository
 
   private nextId = 1;
 
-  async save(
-    blueprint: NewBlueprintRecord
-  ): Promise<number> {
+async save(
+  blueprint: NewBlueprintRecord
+): Promise<BlueprintRecord> {
 
     const latestVersion =
       this.blueprints
@@ -33,17 +33,21 @@ export class InMemoryBlueprintRepository
     const version =
       latestVersion + 1;
 
-    this.blueprints.push({
+ const record: BlueprintRecord = {
 
-      id: String(this.nextId++),
+  id: String(this.nextId++),
 
-      version,
+  version,
 
-      ...blueprint,
+  ...blueprint,
 
-    });
+};
 
-    return version;
+this.blueprints.push(
+  record
+);
+
+return record;
 
   }
 

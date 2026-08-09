@@ -41,8 +41,8 @@ export class SupabaseBlueprintRepository
   }
 
   async save(
-    blueprint: NewBlueprintRecord
-  ): Promise<number> {
+  blueprint: NewBlueprintRecord
+): Promise<BlueprintRecord> {
 
     const version =
       await this.getNextVersion(
@@ -50,31 +50,60 @@ export class SupabaseBlueprintRepository
         blueprint.category
       );
 
-    const { error } = await supabase
-      .from("extraction_blueprints")
-      .insert({
-  retailer_id: blueprint.retailerId,
-  category: blueprint.category,
-  version,
-  status: blueprint.status,
-  confidence: blueprint.confidence,
+  const { data, error } = await supabase
+  .from("extraction_blueprints")
+  .insert({
+    retailer_id: blueprint.retailerId,
+    category: blueprint.category,
+    version,
+    status: blueprint.status,
+    confidence: blueprint.confidence,
 
-  evidence: blueprint.evidence,
+    evidence: blueprint.evidence,
 
-  extraction_config: blueprint.extractionConfig,
+    extraction_config: blueprint.extractionConfig,
 
-  created_by: blueprint.createdBy,
-  notes: blueprint.notes,
-  created_at: blueprint.createdAt,
-  activated_at: blueprint.activatedAt,
-  archived_at: blueprint.archivedAt,
-});
+    created_by: blueprint.createdBy,
+    notes: blueprint.notes,
+    created_at: blueprint.createdAt,
+    activated_at: blueprint.activatedAt,
+    archived_at: blueprint.archivedAt,
+  })
+  .select()
+  .single();
 
     if (error) {
       throw error;
     }
 
-    return version;
+    return {
+  id: data.id,
+  retailerId: data.retailer_id,
+  category: data.category,
+  version: data.version,
+  status: data.status,
+  confidence: Number(data.confidence),
+
+  blueprint: data.extraction_config,
+
+  extractionConfig: data.extraction_config,
+
+  evidence: data.evidence,
+
+  createdBy: data.created_by,
+
+  notes: data.notes,
+
+  createdAt: new Date(data.created_at),
+
+  activatedAt: data.activated_at
+    ? new Date(data.activated_at)
+    : null,
+
+  archivedAt: data.archived_at
+    ? new Date(data.archived_at)
+    : null,
+};
 
   }
 

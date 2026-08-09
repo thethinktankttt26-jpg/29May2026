@@ -49,32 +49,32 @@ export class AiLearningEngine {
         request
       );
 
-      console.log(
-  "AI LEARNING RESULT:",
-  JSON.stringify(
-    learning,
-    null,
-    2
-  )
-);
+    console.log(
+      "AI LEARNING RESULT:",
+      JSON.stringify(
+        learning,
+        null,
+        2
+      )
+    );
 
-console.log(
-  "EXTRACTION CONFIG:",
-  JSON.stringify(
-    learning.extractionConfig,
-    null,
-    2
-  )
-);
+    console.log(
+      "EXTRACTION CONFIG:",
+      JSON.stringify(
+        learning.extractionConfig,
+        null,
+        2
+      )
+    );
 
-if (
-  !learning.extractionConfig ||
-  !learning.extractionConfig.fields
-) {
-  throw new Error(
-    "AI provider returned an invalid ExtractionConfig."
-  );
-}
+    if (
+      !learning.extractionConfig ||
+      !learning.extractionConfig.fields
+    ) {
+      throw new Error(
+        "AI provider returned an invalid ExtractionConfig."
+      );
+    }
 
     const candidate =
       extractionConfigToBlueprintCandidate(
@@ -93,56 +93,76 @@ if (
         validation
       );
 
-   const blueprint: NewBlueprintRecord = {
+    const blueprint: NewBlueprintRecord = {
 
-  retailerId:
-    request.retailer,
+      retailerId:
+        request.retailer,
 
-  category:
-    request.category,
+      category:
+        request.category,
 
- status:
-  approval.approved
-    ? "ACTIVE"
-    : "UNDER_REVIEW",
+      status:
+        approval.approved
+          ? "ACTIVE"
+          : "UNDER_REVIEW",
 
-  confidence:
-    learning.confidence,
+      confidence:
+        learning.confidence,
 
-evidence: {
-  representatives:
-    request.representatives,
+      evidence: {
 
-  reducedHtml:
-    request.reducedHtml,
-},
+        representatives:
+          request.representatives,
 
-blueprint:
-  learning.extractionConfig,
+        reducedHtml:
+          request.reducedHtml,
 
-extractionConfig:
-  learning.extractionConfig,
+      },
 
-  createdBy: "AI",
+      blueprint:
+        learning.extractionConfig,
 
-  notes: null,
+      extractionConfig:
+        learning.extractionConfig,
 
-  createdAt:
-    new Date(),
+      createdBy: "AI",
 
-  activatedAt:
-    approval.approved
-      ? new Date()
-      : null,
+      notes: null,
 
-  archivedAt: null,
+      createdAt:
+        new Date(),
 
-};
+      activatedAt:
+        approval.approved
+          ? new Date()
+          : null,
 
-    const version =
+      archivedAt: null,
+
+    };
+
+    const record =
       await this.repository.save(
         blueprint
       );
+
+    if (
+      approval.decision === "APPROVED"
+    ) {
+
+      await this.repository.activate(
+        record.id
+      );
+
+    } else if (
+      approval.decision === "REJECTED"
+    ) {
+
+      await this.repository.reject(
+        record.id
+      );
+
+    }
 
     return {
 
@@ -161,7 +181,8 @@ extractionConfig:
 
       saved: true,
 
-      version,
+      version:
+        record.version,
 
     };
 

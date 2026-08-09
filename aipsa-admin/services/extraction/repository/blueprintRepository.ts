@@ -6,8 +6,8 @@ import {
 export interface BlueprintRepository {
 
   save(
-    blueprint: NewBlueprintRecord
-  ): Promise<number>;
+  blueprint: NewBlueprintRecord
+): Promise<BlueprintRecord>;
 
 getById(
   blueprintId: string
