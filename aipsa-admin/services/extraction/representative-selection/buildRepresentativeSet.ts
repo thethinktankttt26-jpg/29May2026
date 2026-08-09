@@ -27,15 +27,16 @@ export async function buildRepresentativeSet(
 );
 
   const discovery =
-    await discoverRepresentativeProducts({
+  await discoverRepresentativeProducts({
 
-      retailerId,
+    retailerId,
 
-      category,
+    category,
 
-      productUrls,
+    productUrls:
+      productUrls.slice(0, 3),
 
-    });
+  });
 
   return selectRepresentativeProducts(
 

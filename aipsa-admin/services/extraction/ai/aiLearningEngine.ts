@@ -49,6 +49,33 @@ export class AiLearningEngine {
         request
       );
 
+      console.log(
+  "AI LEARNING RESULT:",
+  JSON.stringify(
+    learning,
+    null,
+    2
+  )
+);
+
+console.log(
+  "EXTRACTION CONFIG:",
+  JSON.stringify(
+    learning.extractionConfig,
+    null,
+    2
+  )
+);
+
+if (
+  !learning.extractionConfig ||
+  !learning.extractionConfig.fields
+) {
+  throw new Error(
+    "AI provider returned an invalid ExtractionConfig."
+  );
+}
+
     const candidate =
       extractionConfigToBlueprintCandidate(
         request.retailer,

@@ -17,41 +17,53 @@ for (const url of request.productUrls) {
 
   try {
 
+    console.log(
+      "DISCOVERING PRODUCT:",
+      url
+    );
+
     const product =
       await discoverRepresentativeProduct(
-
         url,
-
         request.category,
-
       );
+
+    console.log(
+      "DISCOVERED PRODUCT:",
+      product.title,
+      product.url
+    );
 
     discovered.push(product);
 
   } catch (error) {
 
     console.log(
-
-      "SKIPPING BLOCKED PRODUCT:",
-
+      "FAILED PRODUCT:",
       url
-
     );
+
+    console.log(error);
 
   }
 
 }
 
-  return {
+console.log(
+  "TOTAL DISCOVERED PRODUCTS:",
+  discovered.length
+);
 
-    retailerId:
-      request.retailerId,
+return {
 
-    category:
-      request.category,
+  retailerId:
+    request.retailerId,
 
-    discovered,
+  category:
+    request.category,
 
-  };
+  discovered,
+
+};
 
 }

@@ -5,12 +5,16 @@ import {
 } from "../../../services/extraction/onboarding/OnboardingService";
 
 import {
-  DiscoveryEngine,
-} from "../../../services/discovery/DiscoveryEngine";
-
-import {
   buildRepresentativeSet,
 } from "../../../services/extraction/representative-selection/buildRepresentativeSet";
+
+import {
+  loadActiveKnowledge,
+} from "../../../services/knowledge/loadActiveKnowledge";
+
+import {
+  discoverProducts,
+} from "../../../services/discovery/products/discoverProducts";
 
 
     export async function POST(request: Request) {
@@ -50,40 +54,40 @@ import {
 
     }
 
-const discovery =
-  new DiscoveryEngine();
-
-const result =
-  await discovery.execute({
-
-    retailerId,
-
-    homepageUrl: url,
-
-  });
-
-console.log(
-  "DISCOVERY RESULT:",
-  JSON.stringify(
-    result.productDiscovery,
-    null,
-    2
-  )
-);
+const knowledge =
+  await loadActiveKnowledge(
+    retailerId
+  );
 
 const onboarding =
   new OnboardingService();
 
-for (const category of result.productDiscovery) {
+const productDiscovery = [];
+
+for (const item of knowledge) {
+
+  const discovery =
+    await discoverProducts(
+      item.representativeUrl
+    );
+
+  productDiscovery.push({
+
+    categoryUrl:
+      item.representativeUrl,
+
+    discovery,
+
+  });
 
   if (
-    category.discovery.status !== "SUCCESS"
+    discovery.status !== "SUCCESS"
   ) {
     continue;
   }
 
   if (
-    category.discovery.products.length === 0
+    discovery.products.length === 0
   ) {
     continue;
   }
@@ -93,9 +97,9 @@ for (const category of result.productDiscovery) {
 
       retailerId,
 
-      category.categoryUrl,
+      item.canonicalCategory,
 
-      category.discovery.products,
+      discovery.products,
 
     );
 
@@ -104,7 +108,7 @@ for (const category of result.productDiscovery) {
     retailerId,
 
     category:
-      category.categoryUrl,
+      item.canonicalCategory,
 
     representatives,
 
@@ -114,12 +118,11 @@ for (const category of result.productDiscovery) {
 
 return NextResponse.json({
 
-    success: true,
+  success: true,
 
-  productDiscovery:
-  result.productDiscovery,
+  productDiscovery,
 
-    });
+});
 
  } catch (error) {
 

@@ -6,6 +6,8 @@ import PageHeader from "../../../components/common/PageHeader";
 import PageToolbar from "../../../components/common/PageToolbar";
 import RetailerTable from "../../../components/retailers/RetailerTable";
 import AddRetailerModal from "../../../components/retailers/AddRetailerModal";
+import RetailerKnowledgeModal
+  from "../../../components/retailers/RetailerKnowledgeModal";
 
 import { loadRetailers } from "../../../services/retailers/retailerService";
 import { supabase } from "../../../services/supabase/client";
@@ -13,7 +15,12 @@ import { supabase } from "../../../services/supabase/client";
 export default function RetailersPage() {
   const [retailers, setRetailers] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
+  const [knowledgeOpen, setKnowledgeOpen] =
+  useState(false);
   const [selectedRetailer, setSelectedRetailer] =
+  useState<any>(null);
+
+  const [selectedKnowledgeRetailer, setSelectedKnowledgeRetailer] =
   useState<any>(null);
 
   // Check Supabase session
@@ -50,8 +57,9 @@ export default function RetailersPage() {
         onClick={() => setOpen(true)}
       />
 
-    <RetailerTable
+  <RetailerTable
   retailers={retailers}
+
   onEdit={(retailer) => {
 
     setSelectedRetailer(retailer);
@@ -59,9 +67,23 @@ export default function RetailersPage() {
     setOpen(true);
 
   }}
+
+onKnowledge={(retailer) => {
+
+  setSelectedKnowledgeRetailer(
+    retailer
+  );
+
+  setKnowledgeOpen(true);
+
+}}
+
   onToggleActive={(retailer) => {
 
-    console.log("Toggle Active:", retailer);
+    console.log(
+      "Toggle Active:",
+      retailer
+    );
 
   }}
 />
@@ -74,6 +96,26 @@ export default function RetailersPage() {
   }}
   onSaved={loadData}
   retailer={selectedRetailer}
+/>
+
+<RetailerKnowledgeModal
+
+  open={knowledgeOpen}
+
+  retailer={
+    selectedKnowledgeRetailer
+  }
+
+  onClose={() => {
+
+    setKnowledgeOpen(false);
+
+    setSelectedKnowledgeRetailer(
+      null
+    );
+
+  }}
+
 />
     </>
   );

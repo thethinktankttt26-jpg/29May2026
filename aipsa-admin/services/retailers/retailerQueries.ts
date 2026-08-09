@@ -1,14 +1,23 @@
 import { supabase } from "../supabase/client";
 
-export async function getRetailers() {
+import {
+  Retailer,
+} from "./retailerTypes";
 
-  const { data, error } = await supabase
+export async function getRetailers(): Promise<Retailer[]> {
 
-    .from("retailers")
+ const { data, error } = await supabase
 
-    .select("*")
+  .from("retailers")
 
-    .order("retailer_name");
+  .select(`
+    *,
+    retailer_categories (
+      category
+    )
+  `)
+
+  .order("retailer_name");
 
   if (error) {
 
@@ -16,6 +25,21 @@ export async function getRetailers() {
 
   }
 
-  return data;
+  const retailers: Retailer[] = (data ?? []).map((retailer) => ({
+
+  ...retailer,
+
+  categories:
+
+    retailer.retailer_categories.map(
+
+      (row: { category: string }) => row.category,
+
+    ),
+
+}));
+
+return retailers;
+
 
 }

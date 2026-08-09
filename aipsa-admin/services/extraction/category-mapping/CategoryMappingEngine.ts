@@ -24,8 +24,8 @@ export class CategoryMappingEngine {
       const retailer =
         request.discoveredCategories.find(
           candidate =>
-            candidate.name
-              .toLowerCase()
+            candidate.category
+  .toLowerCase()
               .includes(configured)
         );
 
@@ -40,7 +40,7 @@ export class CategoryMappingEngine {
         configuredCategory,
 
         retailerCategory:
-          retailer.name,
+  retailer.category,
 
         retailerUrl:
           retailer.url,

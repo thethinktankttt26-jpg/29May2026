@@ -3,6 +3,7 @@ import EmptyState from "../common/EmptyState";
 interface Props {
   retailers: any[];
   onEdit: (retailer: any) => void;
+  onKnowledge: (retailer: any) => void;
   onToggleActive: (retailer: any) => void;
 }
 
@@ -10,6 +11,7 @@ export default function RetailerTable({
 
   retailers,
   onEdit,
+  onKnowledge,
   onToggleActive,
 
 }: Props) {
@@ -107,6 +109,16 @@ export default function RetailerTable({
   >
     {retailer.is_active ? "Inactive" : "Activate"}
   </button>
+
+  <button
+  onClick={() => onKnowledge(retailer)}
+  style={{
+    padding: "6px 12px",
+    cursor: "pointer",
+  }}
+>
+  Knowledge
+</button>
 
 </td>
 

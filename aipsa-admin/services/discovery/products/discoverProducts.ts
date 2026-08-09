@@ -1,6 +1,10 @@
 import { parseHtml } from "../crawler/parseHtml";
 import { detectProductLinks } from "./productLinkDetector";
 
+import {
+  acquireProductPage,
+} from "../../extraction/acquisition/acquireProductPage";
+
 export type ProductDiscoveryResult = {
   status: "SUCCESS" | "BLOCKED" | "FETCH_FAILED";
   httpStatus: number;
@@ -11,52 +15,59 @@ export async function discoverProducts(
   categoryUrl: string
 ): Promise<ProductDiscoveryResult> {
   try {
-    const response = await fetch(categoryUrl, {
-      redirect: "follow",
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
-        Accept:
-          "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-        "Accept-Language": "en-GB,en;q=0.9",
-        "Cache-Control": "no-cache",
-        Pragma: "no-cache",
-      },
-    });
+    console.log("START PRODUCT DISCOVERY");
+    console.log("CATEGORY URL:", categoryUrl);
 
-    if (response.status === 401 || response.status === 403) {
+    const page =
+      await acquireProductPage(categoryUrl);
+
+    console.log(
+      "ACQUISITION STATUS:",
+      page.status
+    );
+
+    console.log(
+      "HTTP STATUS:",
+      page.httpStatus
+    );
+
+    console.log(
+      "FINAL URL:",
+      page.finalUrl
+    );
+
+    console.log(
+      "METHOD:",
+      page.method
+    );
+
+    if (
+      page.status !== "SUCCESS" ||
+      !page.html
+    ) {
       console.log(
-        "PRODUCT DISCOVERY BLOCKED:",
-        categoryUrl,
-        response.status
-      );
-
-      return {
-        status: "BLOCKED",
-        httpStatus: response.status,
-        products: [],
-      };
-    }
-
-    if (!response.ok) {
-      console.log(
-        "PRODUCT DISCOVERY FETCH FAILED:",
-        categoryUrl,
-        response.status
+        "PRODUCT DISCOVERY FAILED:",
+        categoryUrl
       );
 
       return {
         status: "FETCH_FAILED",
-        httpStatus: response.status,
+        httpStatus:
+          page.httpStatus ?? 0,
         products: [],
       };
     }
 
-    const html = await response.text();
+    const parsed =
+      parseHtml(
+        page.html,
+        page.finalUrl ?? categoryUrl
+      );
 
-    const parsed = parseHtml(html);
-
-    const products = detectProductLinks(parsed.links);
+    const products =
+      detectProductLinks(
+        parsed.links
+      );
 
     console.log(
       "PRODUCT DISCOVERY CATEGORY:",
@@ -75,7 +86,8 @@ export async function discoverProducts(
 
     return {
       status: "SUCCESS",
-      httpStatus: response.status,
+      httpStatus:
+        page.httpStatus ?? 200,
       products,
     };
   } catch (error) {

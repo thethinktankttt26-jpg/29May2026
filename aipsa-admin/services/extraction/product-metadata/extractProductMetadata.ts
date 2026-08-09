@@ -66,15 +66,35 @@ const imageUrl =
 
   null;
 
-const availability =
+let availability = "";
 
-  jsonLd?.offers?.availability ??
-  "";
+if (typeof jsonLd?.offers === "object") {
+  if (Array.isArray(jsonLd.offers)) {
+    availability =
+      jsonLd.offers
+        .map(
+          (offer: any) =>
+            offer?.availability ?? ""
+        )
+        .join(" ");
+  } else {
+    availability =
+      jsonLd.offers?.availability ?? "";
+  }
+}
+
+const pageText = $.text().toLowerCase();
 
 const inStock =
-  availability.includes(
-    "InStock"
-  );
+  availability.includes("InStock") ||
+
+  pageText.includes("add to bag") ||
+
+  pageText.includes("add to basket") ||
+
+  pageText.includes("add to cart") ||
+
+  pageText.includes("buy now");
 
 return {
 

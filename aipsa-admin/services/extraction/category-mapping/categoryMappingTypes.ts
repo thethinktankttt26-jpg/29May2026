@@ -1,6 +1,6 @@
 export interface CategoryCandidate {
 
-  name: string;
+  category: string;
 
   url: string;
 
