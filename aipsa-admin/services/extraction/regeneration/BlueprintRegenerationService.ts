@@ -3,16 +3,18 @@ import {
 } from "../repository/supabaseBlueprintRepository";
 
 export async function prepareBlueprintRegeneration(
-  retailerId: string
+  retailerId: string,
+  category: string
 ): Promise<number> {
 
   const repository =
     new SupabaseBlueprintRepository();
 
   const latest =
-    await repository.getLatest(
-      retailerId
-    );
+  await repository.getLatest(
+    retailerId,
+    category
+  );
 
   if (!latest) {
     return 1;

@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-
 import PageHeader from "../../../../components/common/PageHeader";
 import BlueprintReviewTabs from "./components/BlueprintReviewTabs";
 import BlueprintEvidencePanel from "./components/BlueprintEvidencePanel";
@@ -10,12 +8,21 @@ import BlueprintJsonPanel from "./components/BlueprintJsonPanel";
 import BlueprintHtmlPanel from "./components/BlueprintHtmlPanel";
 import BlueprintHistoryPanel
 from "./components/BlueprintHistoryPanel";
+import {
+  useParams,
+  useSearchParams,
+} from "next/navigation";
+
+import { loadRetailers } from "../../../../services/retailers/retailerService";
 
 export default function BlueprintDetailsPage() {
   const params = useParams();
   const retailerId = params.retailerId as string;
+  const searchParams = useSearchParams();
+  const category = searchParams.get("category");
 
   const [blueprint, setBlueprint] = useState<any>(null);
+  const [retailerName, setRetailerName] = useState("");
   const [activeTab, setActiveTab] =
   useState("Overview");
 
@@ -25,6 +32,9 @@ const [actionLoading, setActionLoading] = useState<
 
 const [history, setHistory] =
   useState<any[]>([]);
+
+const [validation, setValidation] =
+useState<any>(null);
   
 async function handleApprove() {
   if (actionLoading) return;
@@ -56,6 +66,7 @@ async function handleApprove() {
     }
 
     setBlueprint(result.blueprint);
+
   } catch (error) {
     console.error("APPROVE ERROR:", error);
   } finally {
@@ -125,10 +136,20 @@ async function handleRegenerate() {
 
   async function load() {
 
+    const retailers = await loadRetailers();
+
+const retailer = retailers.find(
+  item => item.id === retailerId
+);
+
+setRetailerName(
+  retailer?.retailer_name ?? ""
+);
+
     const response =
       await fetch(
-        `/api/blueprints/${retailerId}/review`
-      );
+  `/api/blueprints/${retailerId}/review?category=${encodeURIComponent(category ?? "")}`
+);
 
     const result =
       await response.json();
@@ -144,9 +165,32 @@ async function handleRegenerate() {
       result.blueprint
     );
 
+    if (category) {
+
+  const validationResponse =
+    await fetch(
+      `/api/blueprints/${retailerId}/validate?category=${encodeURIComponent(category)}`,
+      {
+        method: "POST",
+      }
+    );
+
+  if (validationResponse.ok) {
+
+    const validationResult =
+      await validationResponse.json();
+
+    setValidation(
+      validationResult.validation
+    );
+
+  }
+
+}
+
     const historyResponse =
   await fetch(
-    `/api/blueprints/${retailerId}/history`
+    `/api/blueprints/${retailerId}/history?category=${encodeURIComponent(category ?? "")}`
   );
 
 if (historyResponse.ok) {
@@ -164,7 +208,7 @@ if (historyResponse.ok) {
 
   load();
 
-}, [retailerId]);
+}, [retailerId, category]);
 
   if (!blueprint) {
     return <div>Loading...</div>;
@@ -187,48 +231,63 @@ const fields =
   onChange={setActiveTab}
 />
 
-      {activeTab === "Overview" && (
+{activeTab === "Overview" && (
+  <div
+    style={{
+      background: "#ffffff",
+      border: "1px solid #ddd",
+      borderRadius: 8,
+      padding: 20,
+    }}
+  >
+    <h2 style={{ marginTop: 0 }}>
+      Blueprint Overview
+    </h2>
 
-<div
-  style={{
-    marginTop: 30,
-          display: "flex",
-          flexDirection: "column",
-          gap: 20,
-        }}
-      >
-        {/* Header Card */}
+    <p>
+      <strong>Retailer:</strong>{" "}
+{retailerName || "-"}
+    </p>
 
-        <div
-          style={{
-            background: "#ffffff",
-            border: "1px solid #ddd",
-            borderRadius: 8,
-            padding: 20,
-          }}
-        >
-          <h2 style={{ marginTop: 0 }}>
-            Status : {blueprint.status}
-          </h2>
+    <p>
+      <strong>Category:</strong>{" "}
+      {blueprint.blueprint?.configScope?.type === "CATEGORY"
+        ? blueprint.blueprint.configScope.category
+        : "-"}
+    </p>
 
-          <p>
-            <strong>Version:</strong> {blueprint.version}
-          </p>
+    <p>
+      <strong>Version:</strong>{" "}
+      {blueprint.version}
+    </p>
 
-          <p>
-            <strong>Confidence:</strong>{" "}
-            {blueprint.confidence ?? 0}
-          </p>
+    <p>
+      <strong>Status:</strong>{" "}
+      {blueprint.status}
+    </p>
 
-          <progress
-            value={blueprint.confidence ?? 0}
-            max={100}
-            style={{
-              width: "100%",
-              height: 18,
-            }}
-          />
-        </div>
+    <p>
+      <strong>Confidence:</strong>{" "}
+      {blueprint.confidence >= 0.9
+        ? "HIGH"
+        : blueprint.confidence}
+    </p>
+
+    <p>
+      <strong>Representatives:</strong>{" "}
+      {blueprint.evidence?.representatives?.products?.length ?? 0}
+    </p>
+
+    <p>
+      <strong>Validation:</strong>{" "}
+      {validation?.valid === true
+        ? "PASS"
+        : validation
+        ? "FAIL"
+        : "Not available"}
+    </p>
+  </div>
+)}
 
         {/* Summary Cards */}
 
@@ -371,9 +430,6 @@ const fields =
 </button>
 
         </div>
-      </div>
-
-      )}
 
  {activeTab === "Evidence" && (
   <div
@@ -398,7 +454,64 @@ const fields =
           }}
         >
           <h2>Validation</h2>
-          <p>Validation results will be implemented in a later phase.</p>
+
+{validation && (
+  <>
+    <p>
+      <strong>
+        Validation:
+      </strong>{" "}
+      {validation.valid
+        ? "PASS"
+        : "FAIL"}
+    </p>
+
+    <p>
+      <strong>
+        Required fields
+      </strong>{" "}
+      {validation.populatedRequiredFields}
+      {" / "}
+      {validation.requiredFields}
+    </p>
+
+    <p>
+      <strong>
+        Fields
+      </strong>{" "}
+      {validation.populatedFields}
+      {" / "}
+      {validation.totalFields}
+    </p>
+
+    <p>
+      <strong>
+        Coverage
+      </strong>{" "}
+      {validation.coveragePercentage}%
+    </p>
+
+    <p>
+      <strong>
+        Errors
+      </strong>{" "}
+      {validation.errors.length}
+    </p>
+
+    <p>
+      <strong>
+        Warnings
+      </strong>{" "}
+      {validation.warnings.length}
+    </p>
+  </>
+)}
+
+{!validation && (
+  <p>
+    Validation result unavailable.
+  </p>
+)}
         </div>
       )}
 

@@ -156,22 +156,21 @@ async getById(
 }
 
 async getLatest(
-  retailerId: string
+  retailerId: string,
+  category: string
 ): Promise<BlueprintRecord | null> {
 
   const { data, error } =
-    await supabase
-      .from("extraction_blueprints")
-      .select("*")
-      .eq(
-        "retailer_id",
-        retailerId
-      )
-      .order("version", {
-        ascending: false,
-      })
-      .limit(1)
-      .maybeSingle();
+  await supabase
+    .from("extraction_blueprints")
+    .select("*")
+    .eq("retailer_id", retailerId)
+    .eq("category", category)
+    .order("version", {
+      ascending: false,
+    })
+    .limit(1)
+    .maybeSingle();
 
   if (error) {
     throw error;

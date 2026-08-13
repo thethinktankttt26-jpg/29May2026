@@ -23,11 +23,32 @@ export async function GET(
       retailerId,
     } = await context.params;
 
+    const { searchParams } =
+  new URL(request.url);
+
+const category =
+  searchParams.get("category");
+
+if (!category) {
+
+  return NextResponse.json(
+    {
+      success: false,
+      error:
+        "Category is required for blueprint history.",
+    },
+    {
+      status: 400,
+    }
+  );
+
+}
+
     const history =
-      await loadBlueprintHistory(
-        retailerId,
-        "DEFAULT"
-      );
+  await loadBlueprintHistory(
+    retailerId,
+    category
+  );
 
     return NextResponse.json({
 

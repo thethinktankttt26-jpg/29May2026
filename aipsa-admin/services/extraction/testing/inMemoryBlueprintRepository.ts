@@ -65,16 +65,18 @@ return record;
 }
 
 async getLatest(
-  retailerId: string
+  retailerId: string,
+  category: string
 ): Promise<BlueprintRecord | null> {
 
   const latest =
     this.blueprints
 
       .filter(
-        blueprint =>
-          blueprint.retailerId === retailerId
-      )
+  blueprint =>
+    blueprint.retailerId === retailerId &&
+    blueprint.category === category
+)
 
       .sort(
         (a, b) =>

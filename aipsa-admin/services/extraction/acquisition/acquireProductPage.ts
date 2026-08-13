@@ -123,6 +123,21 @@ if (
 
 }
 
+if (
+  brightDataResult.error ===
+    "Access Denied" ||
+  brightDataResult.error ===
+    "Security Challenge" ||
+  brightDataResult.error ===
+    "Akamai Challenge" ||
+  brightDataResult.error ===
+    "Missing HTML Title"
+) {
+
+  return brightDataResult;
+
+}
+
 const browserResult =
   await acquireProductPageBrowser(
     requestedUrl

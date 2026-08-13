@@ -58,7 +58,7 @@ export function validateProductPage(
   }
 
   if (
-    !lower.includes("<title>")
+    !lower.includes("<title")
   ) {
 
     return {

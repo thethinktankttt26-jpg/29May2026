@@ -242,27 +242,36 @@ export async function acquireProductPageBrightData(
   requestedUrl: string
 ): Promise<ProductPageAcquisitionResult> {
 
-  const firstAttempt =
-    await acquireProductPageBrightDataInternal(
-      requestedUrl
-    );
-
-  if (
-    firstAttempt.status === "SUCCESS"
-  ) {
-
-    return firstAttempt;
-
-  }
-
-  console.log(
-    "Retrying Bright Data with a fresh browser session..."
-  );
-
-  await resetBrowser();
-
-  return acquireProductPageBrightDataInternal(
+const firstAttempt =
+  await acquireProductPageBrightDataInternal(
     requestedUrl
   );
+
+if (
+  firstAttempt.status === "SUCCESS"
+) {
+
+  return firstAttempt;
+}
+
+if (
+  firstAttempt.error === "Access Denied" ||
+  firstAttempt.error === "Security Challenge" ||
+  firstAttempt.error === "Akamai Challenge" ||
+  firstAttempt.error === "Missing HTML Title"
+) {
+
+  return firstAttempt;
+}
+
+console.log(
+  "Retrying Bright Data with a fresh browser session..."
+);
+
+await resetBrowser();
+
+return acquireProductPageBrightDataInternal(
+  requestedUrl
+);
 
 }

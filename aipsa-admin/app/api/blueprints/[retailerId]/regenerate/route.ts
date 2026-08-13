@@ -15,6 +15,27 @@ export async function POST(
   try {
     const { retailerId } = await context.params;
 
+    const { searchParams } =
+  new URL(request.url);
+
+const category =
+  searchParams.get("category");
+
+if (!category) {
+
+  return NextResponse.json(
+    {
+      success: false,
+      error:
+        "Category is required for blueprint regeneration.",
+    },
+    {
+      status: 400,
+    }
+  );
+
+}
+
     // 1. Get retailer base URL
 
     const { data: retailer, error: retailerError } =
@@ -36,8 +57,11 @@ export async function POST(
 
     // 2. Calculate next blueprint version
 
-    const nextVersion =
-      await prepareBlueprintRegeneration(retailerId);
+      const nextVersion =
+  await prepareBlueprintRegeneration(
+    retailerId,
+    category
+  );
 
     console.log(
       "REGENERATE NEXT VERSION:",

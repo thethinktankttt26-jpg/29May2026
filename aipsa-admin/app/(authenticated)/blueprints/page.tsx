@@ -6,6 +6,10 @@ import PageHeader from "../../../components/common/PageHeader";
 import { loadRetailers } from "../../../services/retailers/retailerService";
 import { useRouter } from "next/navigation";
 
+import {
+  SupabaseRetailerKnowledgeRepository,
+} from "../../../services/knowledge/supabaseRetailerKnowledgeRepository";
+
 export default function BlueprintPage() {
 
   const router = useRouter();
@@ -18,44 +22,66 @@ export default function BlueprintPage() {
 
       const retailers = await loadRetailers();
 
+      const knowledgeRepository =
+  new SupabaseRetailerKnowledgeRepository();
+
       const result = [];
 
       for (const retailer of retailers) {
 
-        try {
+try {
+  const knowledge =
+    await knowledgeRepository.getActiveByRetailer(
+      retailer.id
+    );
 
-          const response =
-            await fetch(
-              `/api/blueprints/${retailer.id}/review`
-            );
+  const categories =
+    Array.from(
+      new Set(
+        knowledge.map(
+          item => item.canonicalCategory
+        )
+      )
+    );
 
-          if (!response.ok) {
+  for (const category of categories) {
+    try {
+      const response =
+        await fetch(
+          `/api/blueprints/${retailer.id}/review?category=${encodeURIComponent(category)}`
+        );
 
-            result.push({
-              retailer,
-              blueprint: null,
-            });
+      if (!response.ok) {
+        result.push({
+          retailer,
+          category,
+          blueprint: null,
+        });
 
-            continue;
+        continue;
+      }
 
-          }
+      const review =
+        await response.json();
 
-          const review =
-            await response.json();
+      result.push({
+        retailer,
+        category,
+        blueprint: review.blueprint,
+      });
 
-          result.push({
-            retailer,
-            blueprint: review.blueprint,
-          });
+    } catch {
+      result.push({
+        retailer,
+        category,
+        blueprint: null,
+      });
+    }
+  }
 
-        } catch {
-
-          result.push({
-            retailer,
-            blueprint: null,
-          });
-
-        }
+} catch {
+  // No active category knowledge for this retailer.
+}
 
       }
 
@@ -89,6 +115,7 @@ export default function BlueprintPage() {
           <tr>
 
             <th align="left">Retailer</th>
+            <th align="left">Category</th>
             <th align="left">Status</th>
             <th align="left">Confidence</th>
             <th align="left">Fields</th>
@@ -103,7 +130,7 @@ export default function BlueprintPage() {
           {rows.map((row) => (
 
             <tr
-              key={row.retailer.id}
+              key={`${row.retailer.id}-${row.category}`}
               style={{
                 height: 55,
                 borderBottom: "1px solid #eee",
@@ -113,6 +140,10 @@ export default function BlueprintPage() {
               <td>
                 {row.retailer.retailer_name}
               </td>
+
+              <td>
+  {row.category}
+</td>
 
               <td>
                 {row.blueprint
@@ -141,7 +172,7 @@ export default function BlueprintPage() {
                   <button
                     onClick={() =>
                       router.push(
-                        `/blueprints/${row.retailer.id}`
+                        `/blueprints/${row.retailer.id}?category=${encodeURIComponent(row.category)}`
                       )
                     }
                   >

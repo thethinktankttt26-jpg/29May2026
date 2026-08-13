@@ -10,6 +10,16 @@ export type BlueprintValidationResult = {
 
   warnings: string[];
 
+  totalFields: number;
+
+  populatedFields: number;
+
+  requiredFields: number;
+
+  populatedRequiredFields: number;
+
+  coveragePercentage: number;
+
 };
 
 export function validateBlueprint(
@@ -19,6 +29,48 @@ export function validateBlueprint(
   const errors: string[] = [];
 
   const warnings: string[] = [];
+
+  const fields =
+  Object.values(
+    blueprint.extractionConfig?.fields ?? {}
+  );
+
+const totalFields =
+  fields.length;
+
+const populatedFields =
+  fields.filter(
+    field =>
+      field.selectors.length > 0 ||
+      Boolean(field.jsonLdFilter)
+  ).length;
+
+const requiredFields =
+  fields.filter(
+    field =>
+      field.required
+  ).length;
+
+const populatedRequiredFields =
+  fields.filter(
+    field =>
+      field.required &&
+      (
+        field.selectors.length > 0 ||
+        Boolean(field.jsonLdFilter)
+      )
+  ).length;
+
+const coveragePercentage =
+  totalFields === 0
+    ? 0
+    : Number(
+        (
+          populatedFields /
+          totalFields *
+          100
+        ).toFixed(2)
+      );
 
   const config =
     blueprint.extractionConfig;
@@ -31,13 +83,24 @@ export function validateBlueprint(
 
     return {
 
-      valid: false,
+  valid:
+    errors.length === 0,
 
-      errors,
+  errors,
 
-      warnings,
+  warnings,
 
-    };
+  totalFields,
+
+  populatedFields,
+
+  requiredFields,
+
+  populatedRequiredFields,
+
+  coveragePercentage,
+
+};
 
   }
 
@@ -85,13 +148,23 @@ export function validateBlueprint(
 
   return {
 
-    valid:
-      errors.length === 0,
+  valid:
+    errors.length === 0,
 
-    errors,
+  errors,
 
-    warnings,
+  warnings,
 
-  };
+  totalFields,
+
+  populatedFields,
+
+  requiredFields,
+
+  populatedRequiredFields,
+
+  coveragePercentage,
+
+};
 
 }

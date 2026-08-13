@@ -14,7 +14,8 @@ getById(
 ): Promise<BlueprintRecord | null>;
 
 getLatest(
-  retailerId: string
+  retailerId: string,
+  category: string
 ): Promise<BlueprintRecord | null>;
 
   getActive(

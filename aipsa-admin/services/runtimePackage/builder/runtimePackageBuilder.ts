@@ -1,5 +1,15 @@
-import { RuntimePackage } from "../contracts/runtimePackage";
+import {
+  BlueprintRecord,
+} from "../../extraction/repository/blueprintRepositoryTypes";
+
+import {
+  RuntimePackage,
+} from "../contracts/runtimePackage";
 
 export interface RuntimePackageBuilder {
-  build(blueprint: unknown): RuntimePackage;
+
+  build(
+    blueprint: BlueprintRecord
+  ): RuntimePackage;
+
 }

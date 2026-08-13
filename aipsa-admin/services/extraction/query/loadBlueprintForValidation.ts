@@ -3,14 +3,16 @@ import {
 } from "../repository/supabaseBlueprintRepository";
 
 export async function loadBlueprintForValidation(
-  retailerId: string
+  retailerId: string,
+  category: string
 ) {
 
   const repository =
     new SupabaseBlueprintRepository();
 
   return repository.getLatest(
-    retailerId
+    retailerId,
+    category
   );
 
 }

@@ -13,15 +13,34 @@ function buildEvidence(
   rule: ExtractionRule
 ): CandidateEvidence | null {
 
+  if (
+    rule.source === "JSON_LD" &&
+    rule.jsonLdFilter
+  ) {
+    return {
+      source: "JSON_LD",
+
+      path:
+        rule.jsonLdFilter.path,
+
+      value: "",
+
+      confidence: 100,
+
+      jsonLdDocumentType:
+        rule.jsonLdFilter.equals,
+    };
+  }
+
   if (rule.selectors.length === 0) {
     return null;
   }
 
   return {
-
     source: rule.source,
 
-    path: rule.selectors[0].selector,
+    path:
+      rule.selectors[0].selector,
 
     value: "",
 
@@ -29,9 +48,7 @@ function buildEvidence(
 
     jsonLdDocumentType:
       rule.jsonLdFilter?.equals,
-
   };
-
 }
 
 function buildField(
@@ -51,9 +68,7 @@ function buildField(
     alternatives: [],
 
     warnings: [],
-
   };
-
 }
 
 export function extractionConfigToBlueprintCandidate(
@@ -126,7 +141,5 @@ export function extractionConfigToBlueprintCandidate(
       ),
 
     ],
-
   };
-
 }

@@ -23,9 +23,31 @@ export async function GET(
       retailerId,
     } = await context.params;
 
+    const { searchParams } =
+  new URL(request.url);
+
+const category =
+  searchParams.get("category");
+
+if (!category) {
+
+  return NextResponse.json(
+    {
+      success: false,
+      error:
+        "Category is required for blueprint review.",
+    },
+    {
+      status: 400,
+    }
+  );
+
+}
+
     const blueprint =
   await loadLatestBlueprint(
-    retailerId
+    retailerId,
+    category
   );
 
     if (!blueprint) {
@@ -33,7 +55,7 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: "Active blueprint not found.",
+          error: "Blueprint not found for category."
         },
         {
           status: 404,

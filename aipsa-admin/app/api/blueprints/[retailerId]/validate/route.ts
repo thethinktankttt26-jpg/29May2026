@@ -15,9 +15,31 @@ export async function POST(
   try {
     const { retailerId } = await context.params;
 
+    const { searchParams } =
+  new URL(request.url);
+
+const category =
+  searchParams.get("category");
+
+if (!category) {
+
+  return NextResponse.json(
+    {
+      success: false,
+      error:
+        "Category is required for blueprint validation.",
+    },
+    {
+      status: 400,
+    }
+  );
+
+}
+
     const blueprint =
   await loadBlueprintForValidation(
-    retailerId
+    retailerId,
+    category
   );
 
 if (!blueprint) {

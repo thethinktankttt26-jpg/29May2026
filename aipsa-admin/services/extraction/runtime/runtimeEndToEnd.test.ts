@@ -7,16 +7,20 @@ import {
 } from "../reduction/reduceProductPage";
 
 import {
-  loadExtractionConfigV1,
-} from "../configs/loadExtractionConfigV1";
-
-import {
   RuntimeExecutor,
 } from "./runtimeExecutor";
 
 import {
   RuntimeEngine,
 } from "./runtimeEngine";
+
+import {
+  RuntimePackageBlueprintLoader,
+} from "./runtimeBlueprintLoader";
+
+import {
+  SupabaseRuntimePackageRepository,
+} from "../../runtimePackage/repository/supabase/supabaseRuntimePackageRepository";
 
 async function main() {
 
@@ -44,19 +48,13 @@ async function main() {
       acquisition.html
     );
 
-  const loader = {
+  const repository =
+    new SupabaseRuntimePackageRepository();
 
-    async load() {
-
-      return loadExtractionConfigV1(
-
-        "services/extraction/configs/manual/next/clothing-v1.json"
-
-      );
-
-    },
-
-  };
+  const loader =
+    new RuntimePackageBlueprintLoader(
+      repository
+    );
 
   const runtime =
     new RuntimeEngine(

@@ -1,17 +1,32 @@
-import { RuntimePackage } from "../contracts/runtimePackage";
-import { RuntimePackageBuilder } from "../builder/runtimePackageBuilder";
-import { RuntimePackageDeploymentService } from "./runtimePackageDeploymentService";
+import {
+  BlueprintRecord,
+} from "../../extraction/repository/blueprintRepositoryTypes";
+
+import {
+  RuntimePackage,
+} from "../contracts/runtimePackage";
+
+import {
+  RuntimePackageBuilder,
+} from "../builder/runtimePackageBuilder";
+
+import {
+  RuntimePackageDeploymentService,
+} from "./runtimePackageDeploymentService";
 
 export class DefaultRuntimePackageDeploymentService
   implements RuntimePackageDeploymentService
 {
   constructor(
-    private readonly builder: RuntimePackageBuilder
+    private readonly builder:
+      RuntimePackageBuilder
   ) {}
 
   async deploy(
-    blueprint: unknown
+    blueprint: BlueprintRecord
   ): Promise<RuntimePackage> {
-    return this.builder.build(blueprint);
+    return this.builder.build(
+      blueprint
+    );
   }
 }

@@ -30,6 +30,18 @@ import {
   NewBlueprintRecord,
 } from "../repository/blueprintRepositoryTypes";
 
+import {
+  compileBlueprint,
+} from "../runtime/runtimeCompiler";
+
+import {
+  RuntimeExecutor,
+} from "../runtime/runtimeExecutor";
+
+import {
+  MultiProductValidator,
+} from "../multi-product-validation/multiProductValidator";
+
 export class AiLearningEngine {
 
   constructor(
@@ -88,6 +100,58 @@ export class AiLearningEngine {
         candidate
       );
 
+    const representatives =
+  request.representatives;
+
+let representativeValidationPassed =
+  false;
+
+if (
+  representatives &&
+  representatives.products.length === 10
+) {
+  const executor =
+    new RuntimeExecutor();
+
+  const compiledBlueprint =
+    compileBlueprint(
+      learning.extractionConfig
+    );
+
+  const products = [];
+
+  for (
+    const representative
+    of representatives.products
+  ) {
+    if (!representative.reducedHtml) {
+      continue;
+    }
+
+    const extracted =
+      executor.execute(
+        compiledBlueprint,
+        representative.reducedHtml
+      );
+
+    products.push({
+      url:
+        representative.url,
+
+      extracted,
+    });
+  }
+
+  const multiProductValidation =
+    new MultiProductValidator().validate(
+      products
+    );
+
+  representativeValidationPassed =
+    multiProductValidation.totalProducts === 10 &&
+    multiProductValidation.successfulProducts === 10;
+}
+
     const approval =
       approveBlueprintCandidate(
         validation
@@ -102,12 +166,13 @@ export class AiLearningEngine {
         request.category,
 
       status:
-        approval.approved
-          ? "ACTIVE"
-          : "UNDER_REVIEW",
+"UNDER_REVIEW",
 
-      confidence:
-        learning.confidence,
+     confidence:
+  validation.status === "READY" &&
+  representativeValidationPassed
+    ? 1
+    : 0,
 
       evidence: {
 
@@ -133,9 +198,7 @@ export class AiLearningEngine {
         new Date(),
 
       activatedAt:
-        approval.approved
-          ? new Date()
-          : null,
+  null,
 
       archivedAt: null,
 
@@ -145,24 +208,6 @@ export class AiLearningEngine {
       await this.repository.save(
         blueprint
       );
-
-    if (
-      approval.decision === "APPROVED"
-    ) {
-
-      await this.repository.activate(
-        record.id
-      );
-
-    } else if (
-      approval.decision === "REJECTED"
-    ) {
-
-      await this.repository.reject(
-        record.id
-      );
-
-    }
 
     return {
 

@@ -9,113 +9,235 @@ import {
 
 import {
   ExtractionConfigV1,
+  ExtractionRule,
 } from "../contracts/extractionConfigV1";
 
+import {
+  discoverSignals,
+} from "../discovery/signalDiscovery";
+
+function findSignal(
+  signals: ReturnType<typeof discoverSignals>["jsonLdSignals"],
+  path: string,
+  documentType: string
+) {
+  return signals.find(
+    signal =>
+      signal.path === path &&
+      signal.jsonLdDocumentType === documentType
+  );
+}
+
+function buildJsonLdRule(
+  signal:
+    ReturnType<typeof discoverSignals>["jsonLdSignals"][number]
+    | undefined,
+  multiple: boolean,
+  required: boolean
+): ExtractionRule {
+
+  if (!signal) {
+
+    return {
+
+      source: "JSON_LD",
+
+      selectors: [],
+
+      multiple,
+
+      transforms: [],
+
+      required,
+
+    };
+  }
+
+  return {
+  source: "JSON_LD",
+
+  jsonLdFilter: {
+    path: "@type",
+
+    equals:
+      signal.jsonLdDocumentType ??
+      "UNKNOWN",
+  },
+
+  selectors: [
+    {
+      selector: signal.path,
+    },
+  ],
+
+  multiple,
+
+  transforms: [],
+
+  required,
+};
+}
+
 export class MockAiProvider
-  implements AiProvider {
+implements AiProvider {
 
   async learn(
     request: AiLearningRequest
   ): Promise<AiLearningResult> {
 
-    const extractionConfig: ExtractionConfigV1 = {
+    const signals =
+      discoverSignals(
+        request.reducedHtml
+      );
+
+    const jsonLdSignals =
+      signals.jsonLdSignals;
+
+    console.log(
+      "MOCK AI JSON-LD SIGNALS:",
+      JSON.stringify(
+        jsonLdSignals,
+        null,
+        2
+      )
+    );
+
+    const extractionConfig:
+      ExtractionConfigV1 = {
 
       contractVersion: "1.0",
 
       configScope: {
+
         type: "CATEGORY",
-        category: request.category,
+
+        category:
+          request.category,
+
       },
 
       fields: {
 
-        productName: {
-          source: "JSON_LD",
-          selectors: [],
-          multiple: false,
-          transforms: [],
-          required: true,
-        },
+        productName:
+          buildJsonLdRule(
+            findSignal(
+              jsonLdSignals,
+              "name",
+              "Product"
+            ),
+            false,
+            true
+          ),
 
-        brand: {
-          source: "JSON_LD",
-          selectors: [],
-          multiple: false,
-          transforms: [],
-          required: true,
-        },
+        brand:
+          buildJsonLdRule(
+            findSignal(
+              jsonLdSignals,
+              "brand.name",
+               "Product"
+            ),
+            false,
+            true
+          ),
 
-        productIdentifier: {
-          source: "JSON_LD",
-          selectors: [],
-          multiple: false,
-          transforms: [],
-          required: true,
-        },
+        productIdentifier:
+          buildJsonLdRule(
+            findSignal(
+              jsonLdSignals,
+              "productGroupID",
+               "Product"
+            ),
+            false,
+            true
+          ),
 
-        currentPrice: {
-          source: "JSON_LD",
-          selectors: [],
-          multiple: false,
-          transforms: [],
-          required: true,
-        },
+        currentPrice:
+          buildJsonLdRule(
+            findSignal(
+              jsonLdSignals,
+              "offers.price",
+               "Product"
+            ),
+            false,
+            true
+          ),
 
-        originalPrice: {
-          source: "JSON_LD",
-          selectors: [],
-          multiple: false,
-          transforms: [],
-          required: false,
-        },
+        originalPrice:
+          buildJsonLdRule(
+            findSignal(
+              jsonLdSignals,
+              "offers.price",
+               "Product"
+            ),
+            false,
+            false
+          ),
 
-        currency: {
-          source: "JSON_LD",
-          selectors: [],
-          multiple: false,
-          transforms: [],
-          required: true,
-        },
+        currency:
+          buildJsonLdRule(
+            findSignal(
+              jsonLdSignals,
+              "offers.priceCurrency",
+               "Product"
+            ),
+            false,
+            true
+          ),
 
-        primaryImage: {
-          source: "JSON_LD",
-          selectors: [],
-          multiple: false,
-          transforms: [],
-          required: true,
-        },
+        primaryImage:
+          buildJsonLdRule(
+            findSignal(
+              jsonLdSignals,
+              "image",
+               "Product"
+            ),
+            false,
+            true
+          ),
 
-        additionalImages: {
-          source: "JSON_LD",
-          selectors: [],
-          multiple: true,
-          transforms: [],
-          required: false,
-        },
+        additionalImages:
+          buildJsonLdRule(
+            findSignal(
+              jsonLdSignals,
+              "image",
+               "Product"
+            ),
+            true,
+            false
+          ),
 
-        sizes: {
-          source: "JSON_LD",
-          selectors: [],
-          multiple: true,
-          transforms: [],
-          required: true,
-        },
+        sizes:
+          buildJsonLdRule(
+            findSignal(
+              jsonLdSignals,
+              "size",
+               "Product"
+            ),
+            true,
+            true
+          ),
 
-        colours: {
-          source: "JSON_LD",
-          selectors: [],
-          multiple: true,
-          transforms: [],
-          required: true,
-        },
+        colours:
+          buildJsonLdRule(
+            findSignal(
+              jsonLdSignals,
+              "color",
+              "Product"
+            ),
+            true,
+            true
+          ),
 
-        stockAvailability: {
-          source: "JSON_LD",
-          selectors: [],
-          multiple: false,
-          transforms: [],
-          required: true,
-        },
+        stockAvailability:
+          buildJsonLdRule(
+            findSignal(
+              jsonLdSignals,
+              "offers.availability",
+               "Product"
+            ),
+            false,
+            true
+          ),
 
       },
 
@@ -130,7 +252,5 @@ export class MockAiProvider
       model: "MOCK",
 
     };
-
   }
-
 }
