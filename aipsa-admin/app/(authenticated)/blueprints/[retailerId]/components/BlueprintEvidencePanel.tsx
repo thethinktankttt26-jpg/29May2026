@@ -1,6 +1,5 @@
 "use client";
 
-import BlueprintHtmlPanel from "./BlueprintHtmlPanel";
 
 interface BlueprintEvidencePanelProps {
   evidence: any;
@@ -113,9 +112,6 @@ export default function BlueprintEvidencePanel({
         )}
       </div>
 
-      <BlueprintHtmlPanel
-        reducedHtml={evidence.reducedHtml}
-      />
     </div>
   );
 }

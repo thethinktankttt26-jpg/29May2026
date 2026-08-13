@@ -4,10 +4,6 @@ import {
   loadBlueprintHistory,
 } from "@/services/extraction/query/loadBlueprintHistory";
 
-import {
-  mapBlueprintHistory,
-} from "@/services/extraction/query/blueprintHistoryMapper";
-
 export async function GET(
   request: Request,
   context: {
@@ -24,52 +20,52 @@ export async function GET(
     } = await context.params;
 
     const { searchParams } =
-  new URL(request.url);
+      new URL(request.url);
 
-const category =
-  searchParams.get("category");
+    const category =
+      searchParams.get("category");
 
-if (!category) {
+    if (!category) {
 
-  return NextResponse.json(
-    {
-      success: false,
-      error:
-        "Category is required for blueprint history.",
-    },
-    {
-      status: 400,
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Category is required for blueprint history.",
+        },
+        {
+          status: 400,
+        }
+      );
+
     }
-  );
-
-}
 
     const history =
-  await loadBlueprintHistory(
-    retailerId,
-    category
-  );
+      await loadBlueprintHistory(
+        retailerId,
+        category
+      );
 
     return NextResponse.json({
 
       success: true,
 
-      history:
-        mapBlueprintHistory(
-          history
-        ),
+      history,
 
     });
 
   } catch (error) {
 
-    console.error(error);
+    console.error(
+      "BLUEPRINT HISTORY ERROR:",
+      error
+    );
 
     return NextResponse.json(
       {
         success: false,
         error:
-          "Failed to load history.",
+          "Failed to load blueprint history.",
       },
       {
         status: 500,

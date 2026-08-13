@@ -67,6 +67,7 @@ async function handleApprove() {
 
     setBlueprint(result.blueprint);
 
+
   } catch (error) {
     console.error("APPROVE ERROR:", error);
   } finally {
@@ -132,24 +133,26 @@ async function handleRegenerate() {
   }
 }
 
- useEffect(() => {
+useEffect(() => {
 
   async function load() {
 
-    const retailers = await loadRetailers();
+      const retailers =
+    await loadRetailers();
 
-const retailer = retailers.find(
-  item => item.id === retailerId
-);
+  const retailer =
+    retailers.find(
+      item => item.id === retailerId
+    );
 
-setRetailerName(
-  retailer?.retailer_name ?? ""
-);
+  setRetailerName(
+    retailer?.retailer_name ?? ""
+  );
 
     const response =
       await fetch(
-  `/api/blueprints/${retailerId}/review?category=${encodeURIComponent(category ?? "")}`
-);
+        `/api/blueprints/${retailerId}/review?category=${encodeURIComponent(category ?? "")}`
+      );
 
     const result =
       await response.json();
@@ -161,11 +164,11 @@ setRetailerName(
       );
     }
 
-    setBlueprint(
-      result.blueprint
-    );
+  setBlueprint(
+  result.blueprint
+);
 
-    if (category) {
+if (category) {
 
   const validationResponse =
     await fetch(
@@ -188,21 +191,21 @@ setRetailerName(
 
 }
 
-    const historyResponse =
-  await fetch(
-    `/api/blueprints/${retailerId}/history?category=${encodeURIComponent(category ?? "")}`
-  );
+const historyResponse =
+      await fetch(
+        `/api/blueprints/${retailerId}/history?category=${encodeURIComponent(category ?? "")}`
+      );
 
-if (historyResponse.ok) {
+    if (historyResponse.ok) {
 
-  const historyResult =
-    await historyResponse.json();
+      const historyResult =
+        await historyResponse.json();
 
-  setHistory(
-    historyResult.history
-  );
+      setHistory(
+        historyResult.history
+      );
 
-}
+    }
 
   }
 
@@ -232,204 +235,211 @@ const fields =
 />
 
 {activeTab === "Overview" && (
-  <div
-    style={{
-      background: "#ffffff",
-      border: "1px solid #ddd",
-      borderRadius: 8,
-      padding: 20,
-    }}
-  >
-    <h2 style={{ marginTop: 0 }}>
-      Blueprint Overview
-    </h2>
+  <>
+    <div
+      style={{
+        background: "#ffffff",
+        border: "1px solid #ddd",
+        borderRadius: 8,
+        padding: 20,
+      }}
+    >
+      <h2 style={{ marginTop: 0 }}>
+        Blueprint Overview
+      </h2>
 
-    <p>
-      <strong>Retailer:</strong>{" "}
-{retailerName || "-"}
-    </p>
+      <p>
+        <strong>Retailer:</strong>{" "}
+        {retailerName || retailerId}
+      </p>
 
-    <p>
-      <strong>Category:</strong>{" "}
-      {blueprint.blueprint?.configScope?.type === "CATEGORY"
-        ? blueprint.blueprint.configScope.category
-        : "-"}
-    </p>
+      <p>
+        <strong>Category:</strong>{" "}
+        {category || "-"}
+      </p>
 
-    <p>
-      <strong>Version:</strong>{" "}
-      {blueprint.version}
-    </p>
+      <p>
+        <strong>Version:</strong>{" "}
+        {blueprint.version}
+      </p>
 
-    <p>
-      <strong>Status:</strong>{" "}
-      {blueprint.status}
-    </p>
+      <p>
+        <strong>Status:</strong>{" "}
+        {blueprint.status}
+      </p>
 
-    <p>
-      <strong>Confidence:</strong>{" "}
-      {blueprint.confidence >= 0.9
-        ? "HIGH"
-        : blueprint.confidence}
-    </p>
+      <p>
+        <strong>Confidence:</strong>{" "}
+        {blueprint.confidence >= 0.9
+          ? "HIGH"
+          : blueprint.confidence}
+      </p>
 
-    <p>
-      <strong>Representatives:</strong>{" "}
-      {blueprint.evidence?.representatives?.products?.length ?? 0}
-    </p>
+      <p>
+        <strong>Representatives:</strong>{" "}
+        {blueprint.evidence?.representatives?.products?.length ?? 0}
+      </p>
 
-    <p>
-      <strong>Validation:</strong>{" "}
-      {validation?.valid === true
-        ? "PASS"
-        : validation
-        ? "FAIL"
-        : "Not available"}
-    </p>
-  </div>
+      <p>
+        <strong>Validation:</strong>{" "}
+        {validation?.valid === true
+          ? "PASS"
+          : validation
+          ? "FAIL"
+          : "Not available"}
+      </p>
+    </div>
+
+    {/* Summary Cards */}
+
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(5, 1fr)",
+        gap: 16,
+        marginTop: 20,
+      }}
+    >
+      <SummaryCard
+        title="Scope"
+        count={1}
+      />
+
+      <SummaryCard
+        title="Fields"
+        count={Object.keys(fields).length}
+      />
+
+      <SummaryCard
+        title="Required"
+        count={
+          Object.values(fields).filter(
+            (field: any) => field.required
+          ).length
+        }
+      />
+
+      <SummaryCard
+        title="Version"
+        count={blueprint.version}
+      />
+
+      <SummaryCard
+        title="Status"
+        count={1}
+      />
+    </div>
+
+    <div style={{ marginTop: 20 }}>
+      <Section
+        title="Extraction Fields"
+        items={Object.keys(fields)}
+      />
+    </div>
+
+    {/* Approval actions */}
+
+    <div
+      style={{
+        display: "flex",
+        gap: 15,
+        marginTop: 20,
+      }}
+    >
+      <button
+        onClick={handleApprove}
+        disabled={
+  actionLoading !== null ||
+  blueprint.status !== "UNDER_REVIEW"
+}
+        style={{
+          cursor:
+  actionLoading !== null ||
+  blueprint.status !== "UNDER_REVIEW"
+    ? "not-allowed"
+    : "pointer",
+          padding: "10px 18px",
+          borderRadius: 6,
+          border: "none",
+          background: "#16803c",
+          color: "#fff",
+          fontWeight: 600,
+          opacity:
+            actionLoading !== null ||
+            blueprint.status === "ACTIVE"
+              ? 0.6
+              : 1,
+        }}
+      >
+        {actionLoading === "approve"
+  ? "Approving..."
+  : blueprint.status === "ACTIVE"
+  ? "Active"
+  : blueprint.status === "REJECTED"
+  ? "Rejected"
+  : blueprint.status === "ARCHIVED"
+  ? "Archived"
+  : "Approve Blueprint"}
+      </button>
+
+      <button
+        onClick={handleReject}
+        disabled={
+          actionLoading !== null ||
+          blueprint.status === "REJECTED"
+        }
+        style={{
+          cursor:
+            actionLoading !== null ||
+            blueprint.status === "REJECTED"
+              ? "not-allowed"
+              : "pointer",
+          padding: "10px 18px",
+          borderRadius: 6,
+          border: "none",
+          background: "#c62828",
+          color: "#fff",
+          fontWeight: 600,
+          opacity:
+  actionLoading !== null ||
+  blueprint.status !== "UNDER_REVIEW"
+    ? 0.6
+    : 1,
+        }}
+      >
+        {actionLoading === "reject"
+          ? "Rejecting..."
+          : blueprint.status === "REJECTED"
+          ? "Rejected"
+          : "Reject Blueprint"}
+      </button>
+
+      <button
+        onClick={handleRegenerate}
+        disabled={actionLoading !== null}
+        style={{
+          cursor:
+            actionLoading
+              ? "not-allowed"
+              : "pointer",
+          padding: "10px 18px",
+          borderRadius: 6,
+          border: "1px solid #999",
+          background: "#e78608",
+          fontWeight: 600,
+          opacity:
+            actionLoading
+              ? 0.6
+              : 1,
+        }}
+      >
+        {actionLoading === "regenerate"
+          ? "Regenerating..."
+          : "Regenerate Blueprint"}
+      </button>
+    </div>
+  </>
 )}
-
-        {/* Summary Cards */}
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(5, 1fr)",
-            gap: 16,
-          }}
-        >
-         <SummaryCard
-  title="Scope"
-  count={1}
-/>
-
-<SummaryCard
-  title="Fields"
-  count={Object.keys(fields).length}
-/>
-
-<SummaryCard
-  title="Required"
-  count={
-    Object.values(fields).filter(
-      (field: any) => field.required
-    ).length
-  }
-/>
-
-<SummaryCard
-  title="Version"
-  count={blueprint.version}
-/>
-
-<SummaryCard
-  title="Status"
-  count={1}
-/>
-        </div>
-
-<Section
-  title="Extraction Fields"
-  items={Object.keys(fields)}
-/>
-
-<BlueprintHistoryPanel
-  history={history}
-/>
-      
-
-        {/* Buttons */}
-
-        <div
-          style={{
-            display: "flex",
-            gap: 15,
-            marginTop: 10,
-          }}
-        >
-  <button
-  onClick={handleApprove}
-  disabled={
-    actionLoading !== null ||
-    blueprint.status === "ACTIVE"
-  }
-  style={{
-    cursor:
-      actionLoading !== null ||
-      blueprint.status === "ACTIVE"
-        ? "not-allowed"
-        : "pointer",
-    padding: "10px 18px",
-    borderRadius: 6,
-    border: "none",
-    background: "#16803c",
-    color: "#fff",
-    fontWeight: 600,
-    opacity:
-      actionLoading !== null ||
-      blueprint.status === "ACTIVE"
-        ? 0.6
-        : 1,
-  }}
->
-  {actionLoading === "approve"
-    ? "Approving..."
-    : blueprint.status === "ACTIVE"
-      ? "Active"
-      : "Approve Blueprint"}
-</button>
-
-<button
-  onClick={handleReject}
-  disabled={
-    actionLoading !== null ||
-    blueprint.status === "REJECTED"
-  }
-  style={{
-    cursor:
-      actionLoading !== null ||
-      blueprint.status === "REJECTED"
-        ? "not-allowed"
-        : "pointer",
-    padding: "10px 18px",
-    borderRadius: 6,
-    border: "none",
-    background: "#c62828",
-    color: "#fff",
-    fontWeight: 600,
-    opacity:
-      actionLoading !== null ||
-      blueprint.status === "REJECTED"
-        ? 0.6
-        : 1,
-  }}
->
-  {actionLoading === "reject"
-    ? "Rejecting..."
-    : blueprint.status === "REJECTED"
-      ? "Rejected"
-      : "Reject Blueprint"}
-</button>
-
-<button
-  onClick={handleRegenerate}
-  disabled={actionLoading !== null}
-  style={{
-    cursor: actionLoading ? "not-allowed" : "pointer",
-    padding: "10px 18px",
-    borderRadius: 6,
-    border: "1px solid #999",
-    background: "#e78608",
-    fontWeight: 600,
-    opacity: actionLoading ? 0.6 : 1,
-  }}
->
-  {actionLoading === "regenerate"
-    ? "Regenerating..."
-    : "Regenerate Blueprint"}
-</button>
-
-        </div>
 
  {activeTab === "Evidence" && (
   <div
@@ -466,44 +476,49 @@ const fields =
         : "FAIL"}
     </p>
 
-    <p>
-      <strong>
-        Required fields
-      </strong>{" "}
-      {validation.populatedRequiredFields}
-      {" / "}
-      {validation.requiredFields}
-    </p>
+<p>
+  <strong>Errors:</strong>{" "}
+  {validation.errors.length}
+</p>
 
-    <p>
-      <strong>
-        Fields
-      </strong>{" "}
-      {validation.populatedFields}
-      {" / "}
-      {validation.totalFields}
-    </p>
+<p>
+  <strong>Warnings:</strong>{" "}
+  {validation.warnings.length}
+</p>
 
-    <p>
-      <strong>
-        Coverage
-      </strong>{" "}
-      {validation.coveragePercentage}%
-    </p>
+{validation.errors.length > 0 && (
+  <div>
+    <strong>Errors</strong>
 
-    <p>
-      <strong>
-        Errors
-      </strong>{" "}
-      {validation.errors.length}
-    </p>
+    <ul>
+      {validation.errors.map(
+        (error: string, index: number) => (
+          <li key={index}>
+            {error}
+          </li>
+        )
+      )}
+    </ul>
+  </div>
+)}
 
-    <p>
-      <strong>
-        Warnings
-      </strong>{" "}
-      {validation.warnings.length}
-    </p>
+{validation.warnings.length > 0 && (
+  <div>
+    <strong>Warnings</strong>
+
+    <ul>
+      {validation.warnings.map(
+        (warning: string, index: number) => (
+          <li key={index}>
+            {warning}
+          </li>
+        )
+      )}
+    </ul>
+  </div>
+)}
+
+  
   </>
 )}
 
@@ -538,7 +553,40 @@ const fields =
           }}
         >
           <h2>History</h2>
-          <p>Blueprint version history will be implemented later.</p>
+          {history.length === 0 ? (
+  <p>No blueprint history found.</p>
+) : (
+  <div>
+    {history.map(
+      (item: any) => (
+        <div
+          key={item.id}
+          style={{
+            padding: 12,
+            borderBottom:
+              "1px solid #eee",
+          }}
+        >
+          <strong>
+            Version {item.version}
+          </strong>
+
+          <div>
+            {item.status}
+          </div>
+
+          <div>
+            {item.createdAt
+              ? new Date(
+                  item.createdAt
+                ).toLocaleDateString()
+              : "-"}
+          </div>
+        </div>
+      )
+    )}
+  </div>
+)}
         </div>
       )}
 

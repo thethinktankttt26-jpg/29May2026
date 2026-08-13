@@ -24,38 +24,39 @@ export async function GET(
     } = await context.params;
 
     const { searchParams } =
-  new URL(request.url);
+      new URL(request.url);
 
-const category =
-  searchParams.get("category");
+    const category =
+      searchParams.get("category");
 
-if (!category) {
+    if (!category) {
 
-  return NextResponse.json(
-    {
-      success: false,
-      error:
-        "Category is required for blueprint review.",
-    },
-    {
-      status: 400,
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Category is required for blueprint review.",
+        },
+        {
+          status: 400,
+        }
+      );
+
     }
-  );
-
-}
 
     const blueprint =
-  await loadLatestBlueprint(
-    retailerId,
-    category
-  );
+      await loadLatestBlueprint(
+        retailerId,
+        category
+      );
 
     if (!blueprint) {
 
       return NextResponse.json(
         {
           success: false,
-          error: "Blueprint not found for category."
+          error:
+            "Blueprint not found for retailer and category.",
         },
         {
           status: 404,

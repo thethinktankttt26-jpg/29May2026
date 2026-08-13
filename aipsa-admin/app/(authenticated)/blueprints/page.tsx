@@ -7,8 +7,9 @@ import { loadRetailers } from "../../../services/retailers/retailerService";
 import { useRouter } from "next/navigation";
 
 import {
-  SupabaseRetailerKnowledgeRepository,
-} from "../../../services/knowledge/supabaseRetailerKnowledgeRepository";
+  RetailerCategoryKnowledge,
+} from "../../../services/knowledge/retailerKnowledgeTypes";
+
 
 export default function BlueprintPage() {
 
@@ -22,27 +23,34 @@ export default function BlueprintPage() {
 
       const retailers = await loadRetailers();
 
-      const knowledgeRepository =
-  new SupabaseRetailerKnowledgeRepository();
-
       const result = [];
 
-      for (const retailer of retailers) {
+for (const retailer of retailers) {
 
-try {
-  const knowledge =
-    await knowledgeRepository.getActiveByRetailer(
-      retailer.id
-    );
+  try {
 
-  const categories =
-    Array.from(
-      new Set(
-        knowledge.map(
-          item => item.canonicalCategory
+    const knowledgeResponse =
+      await fetch(
+        `/api/retailers/${retailer.id}/knowledge`
+      );
+
+    if (!knowledgeResponse.ok) {
+      continue;
+    }
+
+   const knowledge:
+  RetailerCategoryKnowledge[] =
+  await knowledgeResponse.json();
+
+    const categories =
+      Array.from(
+        new Set(
+          knowledge.map(
+            (item: any) =>
+              item.canonicalCategory
+          )
         )
-      )
-    );
+      );
 
   for (const category of categories) {
     try {

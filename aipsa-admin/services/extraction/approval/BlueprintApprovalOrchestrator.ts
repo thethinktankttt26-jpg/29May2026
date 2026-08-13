@@ -16,22 +16,31 @@ export class BlueprintApprovalOrchestrator {
     blueprintId: string
   ): Promise<BlueprintRecord> {
 
-    const blueprint =
-      await this.repository.getById(
-        blueprintId
-      );
+ const blueprint =
+  await this.repository.getById(
+    blueprintId
+  );
 
-    if (!blueprint) {
-      throw new Error(
-        "Blueprint not found."
-      );
-    }
+if (!blueprint) {
+  throw new Error(
+    "Blueprint not found."
+  );
+}
 
-    const history =
-      await this.repository.getHistory(
-        blueprint.retailerId,
-        blueprint.category
-      );
+if (
+  blueprint.status !==
+  "UNDER_REVIEW"
+) {
+  throw new Error(
+    `Only UNDER_REVIEW blueprints can be approved. Current status: ${blueprint.status}.`
+  );
+}
+
+const history =
+  await this.repository.getHistory(
+    blueprint.retailerId,
+    blueprint.category
+  );
 
     const reviewCandidates =
   history.filter(
