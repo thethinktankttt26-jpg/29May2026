@@ -37,9 +37,11 @@ export class MonitoringServiceImpl
       );
 
     const extraction =
-      await this.extractionOrchestrator.execute({
-        productUrl: request.productUrl,
-      });
+  await this.extractionOrchestrator.execute({
+    productUrl: request.productUrl,
+    retailerId: request.retailerId,
+    category: request.category,
+  });
 
     const currentSnapshot =
       this.snapshotMapper.map(

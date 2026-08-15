@@ -60,10 +60,9 @@ export class KnowledgeOnboardingService {
   constructor() {}
 
   async validate(
-
-    retailerId: string,
-
-  ): Promise<void> {
+  retailerId: string,
+  category: string,
+): Promise<void> {
 
     const knowledge =
 
@@ -81,28 +80,25 @@ export class KnowledgeOnboardingService {
 
     );
 
-const categories =
-  Array.from(
-    new Set(
-      knowledge.map(
-        item => item.canonicalCategory
-      )
-    )
+console.log(
+  "VALIDATING:",
+  category
+);
+
+const categoryKnowledge =
+  knowledge.filter(
+    item =>
+      item.canonicalCategory ===
+      category
   );
 
-for (const category of categories) {
+if (categoryKnowledge.length === 0) {
 
-  console.log(
-    "VALIDATING:",
-    category
+  throw new Error(
+    `No active knowledge found for category '${category}'.`
   );
 
-  const categoryKnowledge =
-    knowledge.filter(
-      item =>
-        item.canonicalCategory ===
-        category
-    );
+}
 
   const representatives =
     await this.productDiscovery.discover(
@@ -112,18 +108,6 @@ for (const category of categories) {
       categoryKnowledge,
 
     );
-
-  console.log(
-    "Representative Products:",
-    representatives.products.length,
-  );
-
-  // keep the remaining pipeline exactly as it is
-
-  console.log(
-    "Representative Products:",
-    representatives.products.length,
-  );
 
    const acquisition =
     await buildRepresentativePages(
@@ -188,5 +172,3 @@ console.log(
 }
 
   }
-
-}

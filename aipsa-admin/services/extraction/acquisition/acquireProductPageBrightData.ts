@@ -1,6 +1,5 @@
 import {
   getBrowser,
-  resetBrowser,
 } from "./BrightDataBrowser";
 
 import {
@@ -265,10 +264,15 @@ if (
 }
 
 console.log(
+  "BRIGHT DATA FIRST ATTEMPT FAILED:",
+  firstAttempt.error
+);
+
+console.log(
   "Retrying Bright Data with a fresh browser session..."
 );
 
-await resetBrowser();
+await sessionManager.reset();
 
 return acquireProductPageBrightDataInternal(
   requestedUrl

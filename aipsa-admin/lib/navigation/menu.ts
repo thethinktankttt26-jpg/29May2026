@@ -24,20 +24,9 @@ export const menuItems = [
     href: "/blueprints",
   },
 
+
   {
     id: 5,
-    name: "Validation",
-    href: "/validation",
-  },
-
-  {
-    id: 6,
-    name: "Monitoring",
-    href: "/monitoring",
-  },
-
-  {
-    id: 7,
     name: "Settings",
     href: "/settings",
   },

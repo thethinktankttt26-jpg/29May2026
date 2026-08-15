@@ -14,6 +14,8 @@ import { supabase } from "../../../services/supabase/client";
 
 export default function RetailersPage() {
   const [retailers, setRetailers] = useState<any[]>([]);
+  const [selectedRetailerId, setSelectedRetailerId] =
+  useState<string>("ALL");
   const [open, setOpen] = useState(false);
   const [knowledgeOpen, setKnowledgeOpen] =
   useState(false);
@@ -41,6 +43,14 @@ export default function RetailersPage() {
     setRetailers(data);
   };
 
+  const filteredRetailers =
+  selectedRetailerId === "ALL"
+    ? retailers
+    : retailers.filter(
+        retailer =>
+          retailer.id === selectedRetailerId
+      );
+
   useEffect(() => {
     loadData();
   }, []);
@@ -57,8 +67,48 @@ export default function RetailersPage() {
         onClick={() => setOpen(true)}
       />
 
-  <RetailerTable
-  retailers={retailers}
+<div
+  style={{
+    display: "flex",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 20,
+  }}
+>
+  <label>
+    Filter Retailer:
+  </label>
+
+  <select
+    value={selectedRetailerId}
+    onChange={(event) =>
+      setSelectedRetailerId(event.target.value)
+    }
+    style={{
+      padding: "8px 12px",
+      borderRadius: 6,
+      border: "1px solid #ccc",
+      minWidth: 220,
+    }}
+  >
+    <option value="ALL">
+      All Retailers
+    </option>
+
+    {retailers.map((retailer) => (
+      <option
+        key={retailer.id}
+        value={retailer.id}
+      >
+        {retailer.retailer_name}
+      </option>
+    ))}
+  </select>
+</div>
+
+<RetailerTable
+  retailers={filteredRetailers}
 
   onEdit={(retailer) => {
 

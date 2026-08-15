@@ -22,12 +22,14 @@ export default function BlueprintDetailsPage() {
   const category = searchParams.get("category");
 
   const [blueprint, setBlueprint] = useState<any>(null);
+  const [runtimePackagePublished, setRuntimePackagePublished] =
+  useState(false);
   const [retailerName, setRetailerName] = useState("");
   const [activeTab, setActiveTab] =
   useState("Overview");
 
 const [actionLoading, setActionLoading] = useState<
-  "approve" | "reject" | "regenerate" | null
+  "approve" | "reject" | "regenerate" | "publish" | null
 >(null);
 
 const [history, setHistory] =
@@ -70,6 +72,50 @@ async function handleApprove() {
 
   } catch (error) {
     console.error("APPROVE ERROR:", error);
+  } finally {
+    setActionLoading(null);
+  }
+}
+
+async function handlePublish() {
+  if (actionLoading) return;
+
+  try {
+    setActionLoading("publish");
+
+    const response = await fetch(
+      `/api/blueprints/${retailerId}/publish`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          category,
+        }),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+  throw new Error(
+    result.error || "Failed to publish runtime package"
+  );
+}
+
+setRuntimePackagePublished(true);
+
+console.log(
+      "RUNTIME PACKAGE PUBLISHED:",
+      result.runtimePackage
+    );
+
+  } catch (error) {
+    console.error(
+      "PUBLISH RUNTIME PACKAGE ERROR:",
+      error
+    );
   } finally {
     setActionLoading(null);
   }
@@ -167,6 +213,26 @@ useEffect(() => {
   setBlueprint(
   result.blueprint
 );
+
+if (category) {
+
+  const runtimePackageResponse =
+    await fetch(
+      `/api/blueprints/${retailerId}/publish?category=${encodeURIComponent(category)}`
+    );
+
+  if (runtimePackageResponse.ok) {
+
+    const runtimePackageResult =
+      await runtimePackageResponse.json();
+
+    setRuntimePackagePublished(
+      runtimePackageResult.published === true
+    );
+
+  }
+
+}
 
 if (category) {
 
@@ -437,6 +503,45 @@ const fields =
           ? "Regenerating..."
           : "Regenerate Blueprint"}
       </button>
+
+<button
+  onClick={handlePublish}
+  disabled={
+  actionLoading !== null ||
+  blueprint.status !== "ACTIVE" ||
+  !category ||
+  runtimePackagePublished
+}
+  style={{
+    cursor:
+      actionLoading !== null ||
+      blueprint.status !== "ACTIVE" ||
+      !category ||
+  runtimePackagePublished
+        ? "not-allowed"
+        : "pointer",
+    padding: "10px 18px",
+    borderRadius: 6,
+    border: "none",
+    background: "#2563eb",
+    color: "#fff",
+    fontWeight: 600,
+    opacity:
+      actionLoading !== null ||
+      blueprint.status !== "ACTIVE" ||
+      !category ||
+  runtimePackagePublished
+        ? 0.6
+        : 1,
+  }}
+>
+  {actionLoading === "publish"
+    ? "Publishing..."
+  : runtimePackagePublished
+  ? "Published"
+    : "Publish Runtime Package"}
+</button>
+
     </div>
   </>
 )}

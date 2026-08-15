@@ -27,6 +27,11 @@ export async function POST(
 
   } = await context.params;
 
+  const body = await request.json();
+
+const category =
+  body.category;
+
   const {
 
   KnowledgeOnboardingService,
@@ -42,10 +47,9 @@ export async function POST(
     new KnowledgeOnboardingService();
 
   await service.validate(
-
-    retailerId,
-
-  );
+  retailerId,
+  category,
+);
 
   return NextResponse.json({
 

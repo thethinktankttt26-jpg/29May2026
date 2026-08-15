@@ -58,7 +58,7 @@ private readonly validator =
 
         retailerId,
 
-        "DEFAULT",
+        request.category,
 
       );
 

@@ -69,7 +69,7 @@ async function main() {
     await runtime.execute({
 
       retailer:
-        "NEXT",
+        "1f7a7cfb-38f6-4ae7-975c-8c7d655f4609",
 
       category:
         "Clothing",

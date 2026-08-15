@@ -10,12 +10,19 @@ import {
   RetailerCategoryKnowledge,
 } from "../../../services/knowledge/retailerKnowledgeTypes";
 
+import {
+  SupabaseRuntimePackageRepository,
+} from "../../../services/runtimePackage/repository/supabase/supabaseRuntimePackageRepository";
+
 
 export default function BlueprintPage() {
 
   const router = useRouter();
 
   const [rows, setRows] = useState<any[]>([]);
+
+  const [selectedRetailerId, setSelectedRetailerId] =
+  useState<string>("ALL");
 
   useEffect(() => {
 
@@ -25,9 +32,17 @@ export default function BlueprintPage() {
 
       const result = [];
 
+      const runtimePackageRepository =
+  new SupabaseRuntimePackageRepository();
+
 for (const retailer of retailers) {
 
   try {
+
+        const runtimePackages =
+      await runtimePackageRepository.list(
+        retailer.id
+      );
 
     const knowledgeResponse =
       await fetch(
@@ -59,32 +74,42 @@ for (const retailer of retailers) {
           `/api/blueprints/${retailer.id}/review?category=${encodeURIComponent(category)}`
         );
 
-      if (!response.ok) {
-        result.push({
-          retailer,
-          category,
-          blueprint: null,
-        });
+     if (!response.ok) {
+  result.push({
+    retailer,
+    category,
+    blueprint: null,
+    runtimePackagePublished: false,
+  });
 
-        continue;
-      }
+  continue;
+}
 
-      const review =
-        await response.json();
+     const review =
+  await response.json();
 
-      result.push({
-        retailer,
-        category,
-        blueprint: review.blueprint,
-      });
+const runtimePackagePublished =
+  runtimePackages.some(
+    (item) =>
+      item.status === "ACTIVE" &&
+      item.runtimePackage?.payload?.category === category
+  );
 
-    } catch {
-      result.push({
-        retailer,
-        category,
-        blueprint: null,
-      });
-    }
+result.push({
+  retailer,
+  category,
+  blueprint: review.blueprint,
+  runtimePackagePublished,
+});
+
+   } catch {
+  result.push({
+    retailer,
+    category,
+    blueprint: null,
+    runtimePackagePublished: false,
+  });
+}
   }
 
 } catch {
@@ -101,6 +126,14 @@ for (const retailer of retailers) {
 
   }, []);
 
+  const filteredRows =
+  selectedRetailerId === "ALL"
+    ? rows
+    : rows.filter(
+        row =>
+          row.retailer.id === selectedRetailerId
+      );
+
   return (
 
     <>
@@ -109,6 +142,54 @@ for (const retailer of retailers) {
         title="Retailer Blueprints"
         description="Review generated retailer blueprints."
       />
+
+      <div
+  style={{
+    display: "flex",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 20,
+    marginBottom: 20,
+  }}
+>
+  <label>
+    Filter Retailer:
+  </label>
+
+  <select
+    value={selectedRetailerId}
+    onChange={(event) =>
+      setSelectedRetailerId(event.target.value)
+    }
+    style={{
+      padding: "8px 12px",
+      borderRadius: 6,
+      border: "1px solid #ccc",
+      minWidth: 220,
+    }}
+  >
+    <option value="ALL">
+      All Retailers
+    </option>
+
+    {Array.from(
+      new Map(
+        rows.map(row => [
+          row.retailer.id,
+          row.retailer,
+        ])
+      ).values()
+    ).map((retailer: any) => (
+      <option
+        key={retailer.id}
+        value={retailer.id}
+      >
+        {retailer.retailer_name}
+      </option>
+    ))}
+  </select>
+</div>
 
       <table
         style={{
@@ -122,12 +203,13 @@ for (const retailer of retailers) {
 
           <tr>
 
-            <th align="left">Retailer</th>
-            <th align="left">Category</th>
-            <th align="left">Status</th>
-            <th align="left">Confidence</th>
-            <th align="left">Fields</th>
-            <th align="left">Action</th>
+<th align="left">Retailer</th>
+<th align="left">Category</th>
+<th align="left">Status</th>
+<th align="left">Runtime Package</th>
+<th align="left">Confidence</th>
+<th align="left">Fields</th>
+<th align="left">Action</th>
 
           </tr>
 
@@ -135,7 +217,7 @@ for (const retailer of retailers) {
 
         <tbody>
 
-          {rows.map((row) => (
+          {filteredRows.map((row) => (
 
             <tr
               key={`${row.retailer.id}-${row.category}`}
@@ -159,11 +241,18 @@ for (const retailer of retailers) {
                   : "Not Generated"}
               </td>
 
+                          <td>
+  {row.runtimePackagePublished
+    ? "Published"
+    : "Not Published"}
+</td>
+
               <td>
                 {row.blueprint
                   ? row.blueprint.confidence
                   : "-"}
               </td>
+
 
               <td>
                 {row.blueprint

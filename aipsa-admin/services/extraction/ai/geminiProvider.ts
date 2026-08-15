@@ -30,16 +30,26 @@ export class GeminiProvider
 
     });
 
-  async learn(
-    request: AiLearningRequest,
-  ): Promise<AiLearningResult> {
+ async learn(
+  request: AiLearningRequest,
+): Promise<AiLearningResult> {
 
-    const prompt =
-      buildLearningPrompt(
-        request,
-      );
+  const prompt =
+    buildLearningPrompt(
+      request,
+    );
 
-    const response =
+let response: Awaited<
+  ReturnType<
+    typeof this.ai.models.generateContent
+  >
+> | null = null;
+
+for (let attempt = 1; attempt <= 3; attempt++) {
+
+  try {
+
+    response =
       await this.ai.models.generateContent({
 
         model:
@@ -50,22 +60,53 @@ export class GeminiProvider
 
       });
 
-    const extractionConfig =
-      parseExtractionConfig(
-        response.text ?? "",
-      );
+    break;
 
-    return {
+  } catch (error) {
 
-      extractionConfig,
+    if (attempt === 3) {
+      throw error;
+    }
 
-      confidence: 1,
+    const delay =
+      attempt * 2000;
 
-      model:
-        "gemini-3.6-flash",
+    console.log(
+      `GEMINI RETRY ${attempt}/2 after ${delay}ms`
+    );
 
-    };
+    await new Promise(
+      resolve =>
+        setTimeout(
+          resolve,
+          delay
+        )
+    );
 
   }
+
+}
+
+if (!response) {
+  throw new Error(
+    "Gemini generation failed after 3 attempts."
+  );
+}
+
+const extractionConfig =
+  parseExtractionConfig(
+    response.text ?? "",
+  );
+  return {
+
+    extractionConfig,
+
+    confidence: 1,
+
+    model:
+      "gemini-3.6-flash",
+
+  };
+}
 
 }

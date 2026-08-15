@@ -58,6 +58,13 @@ const [
 
 ] = useState<any[]>([]);
 
+const [
+  validationStatus,
+  setValidationStatus,
+] = useState<
+  "idle" | "validating" | "success" | "error"
+>("idle");
+
   useEffect(() => {
 
     async function loadKnowledge() {
@@ -313,12 +320,44 @@ setKnowledge(
   </td>
 
   <td
-    style={{
-      padding: 10,
-    }}
-  >
+  style={{
+    padding: 10,
+  }}
+>
+  <div>
     {row?.status ?? "-"}
-  </td>
+  </div>
+
+  <div style={{ marginTop: 8 }}>
+    <Button
+      title={
+        validationStatus === "validating"
+          ? "Validating..."
+          : "Validate"
+      }
+      onClick={async () => {
+
+        setValidationStatus("validating");
+
+        try {
+
+          await validateRetailerKnowledge(
+            retailer.id,
+            category,
+          );
+
+          setValidationStatus("success");
+
+        } catch (error) {
+
+          setValidationStatus("error");
+
+        }
+
+      }}
+    />
+  </div>
+</td>
 
   <td
     style={{
@@ -438,19 +477,6 @@ setKnowledge(
   }}
 />
 
-   <Button
-  title="Validate"
-  onClick={async () => {
-
-    await validateRetailerKnowledge(
-
-      retailer.id,
-
-    );
-
-  }}
-/>
-
   </div>
 
 </div>
@@ -458,5 +484,6 @@ setKnowledge(
     </Modal>
 
   );
+
 
 }

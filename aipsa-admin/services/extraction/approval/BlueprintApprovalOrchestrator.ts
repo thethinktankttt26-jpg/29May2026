@@ -6,6 +6,10 @@ import {
   BlueprintRecord,
 } from "../repository/blueprintRepositoryTypes";
 
+import {
+  validateBlueprint,
+} from "@/services/validation/validateBlueprint";
+
 export class BlueprintApprovalOrchestrator {
 
   constructor(
@@ -27,12 +31,20 @@ if (!blueprint) {
   );
 }
 
-if (
-  blueprint.status !==
-  "UNDER_REVIEW"
-) {
+if (blueprint.status !== "UNDER_REVIEW") {
   throw new Error(
-    `Only UNDER_REVIEW blueprints can be approved. Current status: ${blueprint.status}.`
+    `Blueprint cannot be approved because its status is '${blueprint.status}'.`
+  );
+}
+
+const validation =
+  validateBlueprint(
+    blueprint
+  );
+
+if (!validation.valid) {
+  throw new Error(
+    `Blueprint validation failed: ${validation.errors.join("; ")}`
   );
 }
 

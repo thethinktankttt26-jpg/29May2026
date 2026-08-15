@@ -9,6 +9,7 @@ interface WatchRow {
   product_identities: {
     retailer_id: string;
     product_url: string;
+    category: string;
   }[];
 }
 
@@ -32,9 +33,10 @@ export class SupabaseMonitoringRepository
         id,
         product_identity_id,
         product_identities (
-          retailer_id,
-          product_url
-        )
+  retailer_id,
+  product_url,
+  category
+)
       `);
 
     if (error) {
@@ -51,6 +53,7 @@ export class SupabaseMonitoringRepository
       productId: row.product_identity_id,
       productUrl: product.product_url,
       retailerId: product.retailer_id,
+      category: product.category,
       watchlistId: row.id,
     };
 

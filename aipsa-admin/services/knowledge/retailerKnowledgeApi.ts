@@ -119,9 +119,11 @@ export async function deleteRetailerKnowledge(
 
 }
 
-export async function validateRetailerKnowledge(
+ export async function validateRetailerKnowledge(
 
   retailerId: string,
+
+  canonicalCategory: string,
 
 ): Promise<void> {
 
@@ -133,6 +135,20 @@ export async function validateRetailerKnowledge(
       {
 
         method: "POST",
+
+        headers: {
+
+          "Content-Type":
+            "application/json",
+
+        },
+
+        body: JSON.stringify({
+
+          category:
+            canonicalCategory,
+
+        }),
 
       }
 
