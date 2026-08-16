@@ -14,9 +14,9 @@ function assert(
 function runTest() {
 
   const securityChallenge =
-    validateProductPage(
-      "<html><body>Security Challenge</body></html>"
-    );
+  validateProductPage(
+    "<html><body><div class=\"sec-if-cpt-container\">Security Challenge</div></body></html>"
+  );
 
   assert(
     securityChallenge.valid === false,
@@ -59,6 +59,36 @@ function runTest() {
     akamaiChallenge.reason ===
       "Akamai Challenge",
     "Akamai Challenge reason is incorrect."
+  );
+
+  const interstitialChallenge =
+    validateProductPage(
+      `
+      <html>
+        <head>
+          <meta http-equiv="refresh"
+            content="5; URL='/uk/en/product?bm-verify=test'" />
+          <title>&nbsp;</title>
+        </head>
+        <body>
+          <iframe src="/interstitial/ic.html"></iframe>
+          <script>
+            function triggerInterstitialChallenge() {}
+          </script>
+        </body>
+      </html>
+      `
+    );
+
+  assert(
+    interstitialChallenge.valid === false,
+    "Interstitial challenge must be invalid."
+  );
+
+  assert(
+    interstitialChallenge.reason ===
+      "Akamai Challenge",
+    "Interstitial challenge reason is incorrect."
   );
 
   const validPage =

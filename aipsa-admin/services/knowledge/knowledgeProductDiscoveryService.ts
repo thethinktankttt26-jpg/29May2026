@@ -74,9 +74,13 @@ export class KnowledgeProductDiscoveryService {
         });
 
       console.log(
-        "DISCOVERED:",
-        metadata.title,
-      );
+  "DISCOVERED METADATA:",
+  {
+    title: metadata.title,
+    imageUrl: metadata.imageUrl,
+    inStock: metadata.inStock,
+  },
+);
 
       discovered.push(
         metadata,

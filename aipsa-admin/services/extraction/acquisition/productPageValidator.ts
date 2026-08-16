@@ -43,7 +43,11 @@ export function validateProductPage(
   }
 
   if (
-    lower.includes("/u3me-")
+    lower.includes("/u3me-") ||
+    lower.includes("bm-verify") ||
+    lower.includes("/interstitial/") ||
+    lower.includes("triggerinterstitialchallenge") ||
+    lower.includes("/_sec/verify?provider=interstitial")
   ) {
 
     return {

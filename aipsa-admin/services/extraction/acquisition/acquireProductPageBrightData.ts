@@ -117,6 +117,42 @@ console.log(
 
     }
 
+const httpStatus =
+  response.status();
+
+if (
+  httpStatus < 200 ||
+  httpStatus >= 300
+) {
+
+  return {
+
+    requestedUrl,
+
+    finalUrl:
+      page.url(),
+
+    html: null,
+
+    method: "BRIGHT_DATA",
+
+    status: "FAILED",
+
+    httpStatus,
+
+    contentType:
+      response.headers()["content-type"] ??
+      null,
+
+    acquiredAt,
+
+    error:
+      `Bright Data request failed with status ${httpStatus}.`,
+
+  };
+
+}
+
     const html =
   await page.content();
 

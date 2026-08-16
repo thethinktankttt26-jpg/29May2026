@@ -28,15 +28,20 @@ for (const script of jsonLdScripts) {
         $(script).html() ?? ""
       );
 
-    if (
-      parsed["@type"] === "Product"
-    ) {
+    const types = Array.isArray(parsed["@type"])
+  ? parsed["@type"]
+  : [parsed["@type"]];
 
-      jsonLd = parsed;
+if (
+  types.includes("Product") ||
+  types.includes("ProductGroup")
+) {
 
-      break;
+  jsonLd = parsed;
 
-    }
+  break;
+
+}
 
   } catch {
 
@@ -68,21 +73,36 @@ const imageUrl =
 
 let availability = "";
 
-if (typeof jsonLd?.offers === "object") {
-  if (Array.isArray(jsonLd.offers)) {
-    availability =
-      jsonLd.offers
-        .map(
-          (offer: any) =>
-            offer?.availability ?? ""
-        )
-        .join(" ");
-  } else {
-    availability =
-      jsonLd.offers?.availability ?? "";
+const offers = [];
+
+if (jsonLd?.offers) {
+  offers.push(jsonLd.offers);
+}
+
+if (Array.isArray(jsonLd?.offers)) {
+  offers.push(...jsonLd.offers);
+}
+
+if (Array.isArray(jsonLd?.hasVariant)) {
+  for (const variant of jsonLd.hasVariant) {
+    if (variant?.offers) {
+      if (Array.isArray(variant.offers)) {
+        offers.push(...variant.offers);
+      } else {
+        offers.push(variant.offers);
+      }
+    }
   }
 }
 
+availability =
+  offers
+    .map(
+      (offer: any) =>
+        offer?.availability ?? ""
+    )
+    .join(" ");
+    
 const pageText = $.text().toLowerCase();
 
 const inStock =

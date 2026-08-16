@@ -23,6 +23,10 @@ import {
   cacheHtml,
 } from "./ProductAcquisitionCache";
 
+import {
+  validateProductPage,
+} from "./productPageValidator";
+
 export interface AcquireProductPageOptions {
   controlledSampleFilePath?: string;
 }
@@ -84,20 +88,40 @@ if (cachedHtml) {
   directResult.error
 );
 
-  if (
+ if (
   directResult.status === "SUCCESS"
 ) {
 
   if (directResult.html) {
 
-    cacheHtml(
-      requestedUrl,
-      directResult.html
-    );
+    const validation =
+      validateProductPage(
+        directResult.html
+      );
+
+    if (!validation.valid) {
+
+      console.log(
+        "DIRECT ACQUISITION INVALID:",
+        validation.reason
+      );
+
+    } else {
+
+      cacheHtml(
+        requestedUrl,
+        directResult.html
+      );
+
+      return directResult;
+
+    }
+
+  } else {
+
+    return directResult;
 
   }
-
-  return directResult;
 
 }
 

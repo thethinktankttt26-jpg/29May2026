@@ -30,20 +30,29 @@ export async function discoverRepresentativeProduct(
     );
   }
 
-  const metadata =
-  extractProductMetadata({
+   const metadata =
+    extractProductMetadata({
 
-    url,
+      url,
 
-    category,
+      category,
 
-    html:
-      page.html,
+      html:
+        page.html,
 
-    reducedHtml:
-      page.html,
+      reducedHtml:
+        page.html,
 
-  });
+    });
+
+  console.log(
+    "DISCOVERED METADATA:",
+    {
+      title: metadata.title,
+      imageUrl: metadata.imageUrl,
+      inStock: metadata.inStock,
+    }
+  );
 
   return metadata;
 
