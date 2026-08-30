@@ -23,8 +23,9 @@ export interface GeminiIdentityResult {
 export interface GeminiIdentityProvider {
 
   identifyBarcode(
-    barcode: string,
-  ): Promise<GeminiIdentityResult>;
+  barcode: string,
+  retailer: string,
+): Promise<GeminiIdentityResult>;
 
   findProductUrl(
     product: string,
@@ -64,8 +65,9 @@ export class GeminiBarcodeIdentityProvider
 
 
   async identifyBarcode(
-    barcode: string,
-  ): Promise<GeminiIdentityResult> {
+  barcode: string,
+  retailer: string,
+): Promise<GeminiIdentityResult> {
 
     const cleanBarcode =
       barcode.trim();
@@ -98,10 +100,19 @@ export class GeminiBarcodeIdentityProvider
             model:
               "gemini-3.6-flash",
 
-            contents: `
+ contents: `
 Search Google for this exact retail barcode:
 
 ${cleanBarcode}
+
+The user has selected this retailer:
+
+${retailer}
+
+Use the selected retailer as the primary search constraint.
+Search for the exact barcode in connection with this retailer.
+Do not perform a broad retailer-independent search when the selected
+retailer is provided.
 
 The barcode is known to belong to a product sold by an established UK retailer.
 

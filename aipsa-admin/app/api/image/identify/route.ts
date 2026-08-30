@@ -113,6 +113,12 @@ export async function POST(
     const identityProvider =
       new GeminiFlashImageIdentityProvider();
 
+    const imageGeminiStart = Date.now();
+
+console.log(
+  "CAMERA TIMING: IMAGE GEMINI START"
+);
+
     const identity =
       await identityProvider.identifyImage({
         base64,
@@ -121,6 +127,16 @@ export async function POST(
           retailer.retailer_name,
       });
 
+      console.log(
+  "CAMERA TIMING: IMAGE GEMINI END",
+  `${((Date.now() - imageGeminiStart) / 1000).toFixed(1)}s`
+);
+
+    const gateStart = Date.now();
+
+console.log(
+  "CAMERA TIMING: CATEGORY GATE START"
+);
 
     const gate =
       await checkRetailerCategoryGate({
@@ -132,6 +148,11 @@ export async function POST(
           identity.category ?? "",
 
       });
+
+    console.log(
+  "CAMERA TIMING: CATEGORY GATE END",
+  `${((Date.now() - gateStart) / 1000).toFixed(1)}s`
+);
 
 
     if (!gate.approved) {
@@ -177,6 +198,12 @@ export async function POST(
       identity.product
     ) {
 
+    const productUrlStart = Date.now();
+
+console.log(
+  "CAMERA TIMING: CATALOGUE SEARCH START"
+);
+    
       const productMatch =
         await productUrlProvider.findProductUrl(
           identity.product,
@@ -184,6 +211,11 @@ export async function POST(
           identity.brand,
           identity.category,
         );
+
+    console.log(
+  "CAMERA TIMING: CATALOGUE SEARCH END",
+  `${((Date.now() - productUrlStart) / 1000).toFixed(1)}s`
+);
 
       if (
         productMatch

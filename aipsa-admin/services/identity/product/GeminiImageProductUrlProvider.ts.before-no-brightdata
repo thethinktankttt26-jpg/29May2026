@@ -1,0 +1,764 @@
+import {
+  GoogleGenAI,
+} from "@google/genai";
+
+import {
+  acquireProductPage,
+} from "../../extraction/acquisition/acquireProductPage";
+
+
+export interface GeminiImageProductMatch {
+
+  product:
+    string;
+
+  productCode:
+    string | null;
+
+  productUrl:
+    string;
+
+}
+
+
+interface CatalogueCandidate {
+
+  product:
+    string;
+
+  productCode:
+    string | null;
+
+  productUrls:
+    string[];
+
+}
+
+
+export class GeminiImageProductUrlProvider {
+
+  private readonly ai =
+    new GoogleGenAI({
+
+      apiKey:
+        process.env.GEMINI_API_KEY,
+
+    });
+
+
+  async findProductUrl(
+
+    product:
+      string,
+
+    retailer:
+      string,
+
+    brand:
+      string | null,
+
+    category:
+      string | null,
+
+  ): Promise<
+    GeminiImageProductMatch | null
+  > {
+
+    const retailerHost =
+      this.getRetailerHost(
+        retailer,
+      );
+
+    if (!retailerHost) {
+
+      return null;
+
+    }
+
+
+    const searchTerms =
+      [
+        brand,
+        product,
+        category,
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+
+    let response;
+
+    const maximumAttempts =
+      3;
+
+    for (
+      let attempt = 1;
+      attempt <= maximumAttempts;
+      attempt++
+    ) {
+
+      try {
+
+        response =
+          await this.ai.models.generateContent({
+
+            model:
+              "gemini-3.6-flash",
+
+            contents: `
+Search Google for the actual catalogue product matching the
+photographed item.
+
+Approved retailer:
+${retailer}
+
+Official retailer hostname:
+${retailerHost}
+
+Brand:
+${brand ?? "unknown"}
+
+Category:
+${category ?? "unknown"}
+
+Visual product description:
+${product}
+
+IMPORTANT:
+
+The visual description is NOT necessarily the catalogue title.
+
+Identify the actual catalogue product sold by the approved retailer.
+
+Use:
+- brand
+- product type
+- colour
+- material
+- construction
+- style
+- distinctive characteristics
+- retailer catalogue terminology
+
+Example:
+
+Visual description:
+"taupe suede zip front jacket with stand collar"
+
+Catalogue product:
+"Stone Faux Suede Racer Jacket"
+
+Product code:
+"W63551"
+
+SEARCH REQUIREMENTS:
+
+Search the approved retailer's official catalogue.
+
+The catalogue product title and product code are more important than
+the URL spelling.
+
+The retailer may expose multiple official URL variants for the same
+product code.
+
+Return up to 3 official product-detail-page URL candidates for the
+SAME catalogue product.
+
+Every URL candidate MUST:
+- belong to ${retailerHost}
+- be a direct product-detail page
+- correspond to the identified catalogue product
+- be supported by the search result
+
+Do not return:
+- homepage
+- category page
+- search page
+- sale page
+- social media
+- marketplace
+- reseller
+
+Do not invent URLs.
+
+If there is no reliable catalogue match, return exactly:
+
+NO_MATCH
+
+Search terms:
+${searchTerms}
+
+Return in this exact format:
+
+Catalogue Product Title:
+<actual catalogue title>
+
+Product Code:
+<product code if available>
+
+Official Product URL 1:
+<url>
+
+Official Product URL 2:
+<url or NONE>
+
+Official Product URL 3:
+<url or NONE>
+`,
+
+            config: {
+
+              tools: [
+                {
+                  googleSearch: {},
+                },
+              ],
+
+            },
+
+          });
+
+        break;
+
+      } catch (error) {
+
+        const status =
+          error &&
+          typeof error === "object" &&
+          "status" in error
+            ? (
+                error as {
+                  status?: unknown;
+                }
+              ).status
+            : undefined;
+
+        const isRetryable =
+          status === 429 ||
+          status === 503;
+
+        if (!isRetryable) {
+
+          throw error;
+
+        }
+
+        console.log(
+          "GEMINI PRODUCT URL RETRYABLE ERROR:",
+          {
+            attempt,
+            status,
+          },
+        );
+
+        if (
+          attempt === maximumAttempts
+        ) {
+
+          console.log(
+            "GEMINI PRODUCT URL DISCOVERY UNAVAILABLE AFTER RETRIES",
+          );
+
+          return null;
+
+        }
+
+        await this.sleep(
+          attempt * 1000,
+        );
+
+      }
+
+    }
+
+
+    if (!response) {
+
+      return null;
+
+    }
+
+
+    const responseText =
+      response.text?.trim() ??
+      "";
+
+
+    console.log(
+      "GEMINI PRODUCT CATALOGUE RESPONSE:",
+      responseText,
+    );
+
+
+    if (
+      !responseText ||
+      responseText ===
+        "NO_MATCH"
+    ) {
+
+      return null;
+
+    }
+
+
+    const candidate =
+      this.parseCatalogueCandidate(
+        responseText,
+      );
+
+
+    if (!candidate) {
+
+      console.log(
+        "GEMINI PRODUCT CATALOGUE PARSE FAILED",
+      );
+
+      return null;
+
+    }
+
+
+    console.log(
+      "GEMINI CATALOGUE PRODUCT:",
+      candidate.product,
+    );
+
+    console.log(
+      "GEMINI CATALOGUE PRODUCT CODE:",
+      candidate.productCode,
+    );
+
+    console.log(
+      "GEMINI CATALOGUE URL CANDIDATES:",
+      candidate.productUrls,
+    );
+
+
+    /*
+     * IMPORTANT:
+     *
+     * We do NOT trust Gemini's URL merely because
+     * it has the correct hostname.
+     *
+     * We acquire the actual page and verify that
+     * the page belongs to the catalogue product.
+     *
+     * This handles retailers such as Next UK where
+     * the same product code can appear under multiple
+     * official URL variants.
+     */
+
+    for (
+      const candidateUrl of candidate.productUrls
+    ) {
+
+      if (
+        !this.isOfficialProductUrl(
+          candidateUrl,
+          retailerHost,
+        )
+      ) {
+
+        console.log(
+          "REJECTED NON-OFFICIAL PRODUCT URL:",
+          candidateUrl,
+        );
+
+        continue;
+
+      }
+
+
+      console.log(
+        "VERIFYING CATALOGUE PRODUCT URL:",
+        candidateUrl,
+      );
+
+
+      let page;
+
+      try {
+
+        page =
+          await acquireProductPage(
+            candidateUrl,
+          );
+
+      } catch (error) {
+
+        console.log(
+          "CATALOGUE URL ACQUISITION ERROR:",
+          candidateUrl,
+          error,
+        );
+
+        continue;
+
+      }
+
+
+      if (
+        page.status !== "SUCCESS" ||
+        !page.html
+      ) {
+
+        console.log(
+          "CATALOGUE URL ACQUISITION FAILED:",
+          candidateUrl,
+        );
+
+        continue;
+
+      }
+
+
+      const verification =
+        this.verifyCatalogueProduct(
+          page.html,
+          candidate,
+        );
+
+
+      console.log(
+        "CATALOGUE URL VERIFICATION:",
+        {
+          url:
+            candidateUrl,
+
+          matched:
+            verification.matched,
+
+          titleMatch:
+            verification.titleMatch,
+
+          codeMatch:
+            verification.codeMatch,
+        },
+      );
+
+
+      if (
+        verification.matched
+      ) {
+
+        console.log(
+          "VERIFIED CATALOGUE PRODUCT URL:",
+          candidateUrl,
+        );
+
+        return {
+
+          product:
+            candidate.product,
+
+          productCode:
+            candidate.productCode,
+
+          productUrl:
+            candidateUrl,
+
+        };
+
+      }
+
+    }
+
+
+    console.log(
+      "NO VERIFIED CATALOGUE PRODUCT URL",
+    );
+
+    return null;
+
+  }
+
+
+  private parseCatalogueCandidate(
+    responseText:
+      string,
+  ): CatalogueCandidate | null {
+
+    const productMatch =
+      responseText.match(
+        /Catalogue Product Title:\s*\n?\s*(.+)/i,
+      );
+
+    const productCodeMatch =
+      responseText.match(
+        /Product Code:\s*\n?\s*([A-Za-z0-9-]+)/i,
+      );
+
+
+    if (!productMatch) {
+
+      return null;
+
+    }
+
+
+    const product =
+      productMatch[1]
+        .trim()
+        .replace(
+          /^["']|["']$/g,
+          "",
+        );
+
+
+    const productCode =
+      productCodeMatch
+        ? productCodeMatch[1].trim()
+        : null;
+
+
+    const productUrls =
+      Array.from(
+        responseText.matchAll(
+          /Official Product URL(?:\s+[123])?:\s*\n?\s*(https?:\/\/[^\s)\]]+)/gi,
+        ),
+      )
+        .map(
+          match =>
+            match[1]
+              .trim()
+              .replace(
+                /[.,;]+$/,
+                "",
+              ),
+        )
+        .filter(
+          url =>
+            url.toUpperCase() !==
+            "NONE",
+        );
+
+
+    if (
+      productUrls.length === 0
+    ) {
+
+      return null;
+
+    }
+
+
+    return {
+
+      product,
+
+      productCode,
+
+      productUrls:
+        Array.from(
+          new Set(
+            productUrls,
+          ),
+        ),
+
+    };
+
+  }
+
+
+  private verifyCatalogueProduct(
+    html:
+      string,
+
+    candidate:
+      CatalogueCandidate,
+  ) {
+
+    const lowerHtml =
+      html.toLowerCase();
+
+
+    const normalizedHtml =
+      this.normalizeText(
+        lowerHtml,
+      );
+
+
+    const normalizedTitle =
+      this.normalizeText(
+        candidate.product,
+      );
+
+
+    const titleMatch =
+      normalizedTitle.length > 0 &&
+      normalizedHtml.includes(
+        normalizedTitle,
+      );
+
+
+    const codeMatch =
+      Boolean(
+        candidate.productCode &&
+        normalizedHtml.includes(
+          this.normalizeText(
+            candidate.productCode,
+          ),
+        ),
+      );
+
+
+    return {
+
+      matched:
+        titleMatch ||
+        codeMatch,
+
+      titleMatch,
+
+      codeMatch,
+
+    };
+
+  }
+
+
+  private isOfficialProductUrl(
+    value:
+      string,
+
+    retailerHost:
+      string,
+  ): boolean {
+
+    try {
+
+      const url =
+        new URL(
+          value,
+        );
+
+
+      if (
+        url.protocol !==
+        "https:"
+      ) {
+
+        return false;
+
+      }
+
+
+      const hostname =
+        url.hostname
+          .replace(
+            /^www\./,
+            "",
+          )
+          .toLowerCase();
+
+
+      if (
+        hostname !==
+        retailerHost
+      ) {
+
+        return false;
+
+      }
+
+
+      const path =
+        url.pathname
+          .toLowerCase();
+
+
+      if (
+        path === "/" ||
+        path.includes("/search") ||
+        path.includes("/sale") ||
+        path.includes("/category") ||
+        path.includes("/categories")
+      ) {
+
+        return false;
+
+      }
+
+
+      return (
+        path.includes("/style/") ||
+        path.includes("/product/") ||
+        path.includes("/products/") ||
+        path.includes("/p/") ||
+        path.includes("/item/") ||
+        path.includes("/dp/")
+      );
+
+    } catch {
+
+      return false;
+
+    }
+
+  }
+
+
+  private getRetailerHost(
+    retailer:
+      string,
+  ): string | null {
+
+    const value =
+      retailer
+        .toLowerCase()
+        .trim();
+
+
+    if (
+      value.includes("next")
+    ) {
+
+      return "next.co.uk";
+
+    }
+
+
+    return null;
+
+  }
+
+
+  private normalizeText(
+    value:
+      string,
+  ): string {
+
+    return value
+      .toLowerCase()
+      .replace(
+        /[^a-z0-9]+/g,
+        " ",
+      )
+      .trim()
+      .replace(
+        /\s+/g,
+        " ",
+      );
+
+  }
+
+
+  private sleep(
+    milliseconds:
+      number,
+  ): Promise<void> {
+
+    return new Promise(
+      resolve => {
+
+        setTimeout(
+          resolve,
+          milliseconds,
+        );
+
+      },
+    );
+
+  }
+
+}

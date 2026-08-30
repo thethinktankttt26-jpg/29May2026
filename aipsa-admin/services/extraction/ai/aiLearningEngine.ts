@@ -1,236 +1,236 @@
-import {
-  AiLearningRequest,
-} from "./aiLearningTypes";
+  import {
+    AiLearningRequest,
+  } from "./aiLearningTypes";
 
-import {
-  AiLearningEngineResult,
-} from "./aiLearningEngineTypes";
+  import {
+    AiLearningEngineResult,
+  } from "./aiLearningEngineTypes";
 
-import {
-  AiProvider,
-} from "./aiProvider";
+  import {
+    AiProvider,
+  } from "./aiProvider";
 
-import {
-  extractionConfigToBlueprintCandidate,
-} from "./adapters/extractionConfigAdapter";
+  import {
+    extractionConfigToBlueprintCandidate,
+  } from "./adapters/extractionConfigAdapter";
 
-import {
-  validateBlueprintCandidate,
-} from "../validation/validateBlueprintCandidate";
+  import {
+    validateBlueprintCandidate,
+  } from "../validation/validateBlueprintCandidate";
 
-import {
-  approveBlueprintCandidate,
-} from "../approval/approveBlueprintCandidate";
+  import {
+    approveBlueprintCandidate,
+  } from "../approval/approveBlueprintCandidate";
 
-import {
-  BlueprintRepository,
-} from "../repository/blueprintRepository";
+  import {
+    BlueprintRepository,
+  } from "../repository/blueprintRepository";
 
-import {
-  NewBlueprintRecord,
-} from "../repository/blueprintRepositoryTypes";
+  import {
+    NewBlueprintRecord,
+  } from "../repository/blueprintRepositoryTypes";
 
-import {
-  compileBlueprint,
-} from "../runtime/runtimeCompiler";
+  import {
+    compileBlueprint,
+  } from "../runtime/runtimeCompiler";
 
-import {
-  RuntimeExecutor,
-} from "../runtime/runtimeExecutor";
+  import {
+    RuntimeExecutor,
+  } from "../runtime/runtimeExecutor";
 
-import {
-  MultiProductValidator,
-} from "../multi-product-validation/multiProductValidator";
+  import {
+    MultiProductValidator,
+  } from "../multi-product-validation/multiProductValidator";
 
-export class AiLearningEngine {
+  export class AiLearningEngine {
 
-  constructor(
+    constructor(
 
-    private readonly provider: AiProvider,
+      private readonly provider: AiProvider,
 
-    private readonly repository: BlueprintRepository,
+      private readonly repository: BlueprintRepository,
 
-  ) {}
+    ) {}
 
-  async learn(
-    request: AiLearningRequest
-  ): Promise<AiLearningEngineResult> {
+    async learn(
+      request: AiLearningRequest
+    ): Promise<AiLearningEngineResult> {
 
-    const learning =
-      await this.provider.learn(
-        request
+      const learning =
+        await this.provider.learn(
+          request
+        );
+
+      console.log(
+        "AI LEARNING RESULT:",
+        JSON.stringify(
+          learning,
+          null,
+          2
+        )
       );
 
-    console.log(
-      "AI LEARNING RESULT:",
-      JSON.stringify(
-        learning,
-        null,
-        2
-      )
-    );
-
-    console.log(
-      "EXTRACTION CONFIG:",
-      JSON.stringify(
-        learning.extractionConfig,
-        null,
-        2
-      )
-    );
-
-    if (
-      !learning.extractionConfig ||
-      !learning.extractionConfig.fields
-    ) {
-      throw new Error(
-        "AI provider returned an invalid ExtractionConfig."
+      console.log(
+        "EXTRACTION CONFIG:",
+        JSON.stringify(
+          learning.extractionConfig,
+          null,
+          2
+        )
       );
-    }
 
-    const candidate =
-      extractionConfigToBlueprintCandidate(
-        request.retailer,
-        request.category,
+      if (
+        !learning.extractionConfig ||
+        !learning.extractionConfig.fields
+      ) {
+        throw new Error(
+          "AI provider returned an invalid ExtractionConfig."
+        );
+      }
+
+      const candidate =
+        extractionConfigToBlueprintCandidate(
+          request.retailer,
+          request.category,
+          learning.extractionConfig
+        );
+
+      const validation =
+        validateBlueprintCandidate(
+          candidate
+        );
+
+      const representatives =
+    request.representatives;
+
+  let representativeValidationPassed =
+    false;
+
+  if (
+    representatives &&
+    representatives.products.length === 10
+  ) {
+    const executor =
+      new RuntimeExecutor();
+
+    const compiledBlueprint =
+      compileBlueprint(
         learning.extractionConfig
       );
 
-    const validation =
-      validateBlueprintCandidate(
-        candidate
-      );
+    const products = [];
 
-    const representatives =
-  request.representatives;
+    for (
+      const representative
+      of representatives.products
+    ) {
+      if (!representative.reducedHtml) {
+        continue;
+      }
 
-let representativeValidationPassed =
-  false;
+      const extracted =
+        executor.execute(
+          compiledBlueprint,
+          representative.reducedHtml
+        );
 
-if (
-  representatives &&
-  representatives.products.length === 10
-) {
-  const executor =
-    new RuntimeExecutor();
+      products.push({
+        url:
+          representative.url,
 
-  const compiledBlueprint =
-    compileBlueprint(
-      learning.extractionConfig
-    );
-
-  const products = [];
-
-  for (
-    const representative
-    of representatives.products
-  ) {
-    if (!representative.reducedHtml) {
-      continue;
+        extracted,
+      });
     }
 
-    const extracted =
-      executor.execute(
-        compiledBlueprint,
-        representative.reducedHtml
+    const multiProductValidation =
+      new MultiProductValidator().validate(
+        products
       );
 
-    products.push({
-      url:
-        representative.url,
-
-      extracted,
-    });
+    representativeValidationPassed =
+      multiProductValidation.totalProducts === 10 &&
+      multiProductValidation.successfulProducts === 10;
   }
 
-  const multiProductValidation =
-    new MultiProductValidator().validate(
-      products
-    );
+      const approval =
+        approveBlueprintCandidate(
+          validation
+        );
 
-  representativeValidationPassed =
-    multiProductValidation.totalProducts === 10 &&
-    multiProductValidation.successfulProducts === 10;
-}
+      const blueprint: NewBlueprintRecord = {
 
-    const approval =
-      approveBlueprintCandidate(
-        validation
-      );
+        retailerId:
+          request.retailer,
 
-    const blueprint: NewBlueprintRecord = {
+        category:
+          request.category,
 
-      retailerId:
-        request.retailer,
-
-      category:
-        request.category,
-
-      status:
-"UNDER_REVIEW",
-
-     confidence:
-  validation.status === "READY" &&
-  representativeValidationPassed
-    ? 1
-    : 0,
-
-      evidence: {
-
-        representatives:
-          request.representatives,
-
-        reducedHtml:
-          request.reducedHtml,
-
-      },
-
-      blueprint:
-        learning.extractionConfig,
-
-      extractionConfig:
-        learning.extractionConfig,
-
-      createdBy: "AI",
-
-      notes: null,
-
-      createdAt:
-        new Date(),
-
-      activatedAt:
-  null,
-
-      archivedAt: null,
-
-    };
-
-    const record =
-      await this.repository.save(
-        blueprint
-      );
-
-    return {
-
-      extractionConfig:
-        learning.extractionConfig,
-
-      validation,
-
-      approval,
+        status:
+  "UNDER_REVIEW",
 
       confidence:
-        learning.confidence,
+    validation.status === "READY" &&
+    representativeValidationPassed
+      ? 1
+      : 0,
 
-      model:
-        learning.model,
+        evidence: {
 
-      saved: true,
+          representatives:
+            request.representatives,
 
-      version:
-        record.version,
+          reducedHtml:
+            request.reducedHtml,
 
-    };
+        },
+
+        blueprint:
+          learning.extractionConfig,
+
+        extractionConfig:
+          learning.extractionConfig,
+
+        createdBy: "AI",
+
+        notes: null,
+
+        createdAt:
+          new Date(),
+
+        activatedAt:
+    null,
+
+        archivedAt: null,
+
+      };
+
+      const record =
+        await this.repository.save(
+          blueprint
+        );
+
+      return {
+
+        extractionConfig:
+          learning.extractionConfig,
+
+        validation,
+
+        approval,
+
+        confidence:
+          learning.confidence,
+
+        model:
+          learning.model,
+
+        saved: true,
+
+        version:
+          record.version,
+
+      };
+
+    }
 
   }
-
-}

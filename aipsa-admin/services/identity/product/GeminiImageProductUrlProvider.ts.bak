@@ -1,0 +1,255 @@
+import {
+  GoogleGenAI,
+} from "@google/genai";
+
+
+export class GeminiImageProductUrlProvider {
+
+  private readonly ai =
+    new GoogleGenAI({
+
+      apiKey:
+        process.env.GEMINI_API_KEY,
+
+    });
+
+
+  async findProductUrl(
+    product: string,
+    retailer: string,
+    brand: string | null,
+    category: string | null,
+  ): Promise<string | null> {
+
+    const response =
+      await this.ai.models.generateContent({
+
+        model:
+          "gemini-3.6-flash",
+
+        contents: `
+Search Google for the matching product on the approved retailer's
+official website.
+
+Search query evidence:
+
+Retailer:
+${retailer}
+
+Brand:
+${brand ?? "unknown"}
+
+Category:
+${category ?? "unknown"}
+
+Photographed product description:
+${product}
+
+The photographed description may use different wording from the
+retailer's catalogue title.
+
+Find the strongest matching product on the retailer's official website.
+
+The result must be:
+- the same retailer
+- the same product/category
+- a direct official product detail page
+- not a category page
+- not a search page
+- not the retailer homepage
+- not a marketplace or reseller page
+
+Use Google Search grounding to find the official product page.
+
+Do not invent a URL.
+`,
+
+        config: {
+
+          tools: [
+            {
+              googleSearch: {},
+            },
+          ],
+
+        },
+
+      });
+
+
+    const candidate =
+      response.candidates?.[0];
+
+
+    const groundingMetadata =
+      candidate?.groundingMetadata;
+
+
+    console.log(
+      "GEMINI PRODUCT URL SEARCH QUERIES:",
+      JSON.stringify(
+        groundingMetadata?.webSearchQueries ?? null,
+        null,
+        2,
+      ),
+    );
+
+
+    console.log(
+      "GEMINI PRODUCT URL GROUNDING CHUNKS:",
+      JSON.stringify(
+        groundingMetadata?.groundingChunks ?? null,
+        null,
+        2,
+      ),
+    );
+
+
+    const webSources =
+      groundingMetadata?.groundingChunks
+        ?.map(
+          (chunk: any) =>
+            chunk?.web,
+        )
+        .filter(
+          (web: any) =>
+            Boolean(
+              web?.uri,
+            ),
+        ) ?? [];
+
+
+    console.log(
+      "GEMINI PRODUCT URL WEB SOURCES:",
+      JSON.stringify(
+        webSources,
+        null,
+        2,
+      ),
+    );
+
+
+    const retailerHost =
+      new URL(
+        retailer === "Next UK"
+          ? "https://www.next.co.uk"
+          : retailer,
+      ).hostname
+        .replace(
+          /^www\./,
+          "",
+        )
+        .toLowerCase();
+
+
+    for (
+      const source of webSources
+    ) {
+
+      try {
+
+        const groundingUrl =
+          new URL(
+            source.uri,
+          );
+
+        console.log(
+          "GEMINI PRODUCT URL GROUNDING URI:",
+          groundingUrl.toString(),
+        );
+
+        const groundingResponse =
+          await fetch(
+            groundingUrl.toString(),
+            {
+              redirect: "follow",
+            },
+          );
+
+        const finalUrl =
+          groundingResponse.url;
+
+        console.log(
+          "GEMINI PRODUCT URL FINAL SOURCE:",
+          finalUrl,
+        );
+
+        if (!finalUrl) {
+          continue;
+        }
+
+        const sourceUrl =
+          new URL(
+            finalUrl,
+          );
+
+        const hostname =
+          sourceUrl.hostname
+            .replace(
+              /^www\./,
+              "",
+            )
+            .toLowerCase();
+
+        if (
+          hostname !==
+          retailerHost
+        ) {
+
+          continue;
+
+        }
+
+        const path =
+          sourceUrl.pathname
+            .toLowerCase();
+
+        const isProductPage =
+          path.includes("/style/") ||
+          path.includes("/product/") ||
+          path.includes("/products/") ||
+          path.includes("/p/") ||
+          path.includes("/item/") ||
+          path.includes("/buy/");
+
+        if (
+          !isProductPage
+        ) {
+
+          continue;
+
+        }
+
+        console.log(
+          "GEMINI PRODUCT URL SELECTED SOURCE:",
+          sourceUrl.toString(),
+        );
+
+        return sourceUrl.toString();
+
+      } catch (
+        error
+      ) {
+
+        console.log(
+          "GEMINI PRODUCT URL SOURCE RESOLUTION FAILED:",
+          error,
+        );
+
+        continue;
+
+      }
+
+    }
+
+
+    console.log(
+      "GEMINI PRODUCT URL: NO APPROVED PRODUCT SOURCE",
+    );
+
+
+    return null;
+
+  }
+
+}

@@ -17,6 +17,10 @@ import {
   SupabaseBarcodeLookupRepository,
 } from "../../../../services/identity/barcode/SupabaseBarcodeLookupRepository";
 
+import {
+  matchRetailer,
+} from "../../../../services/retailers/retailerMatcher";
+
 
 export async function POST(
   request: Request,
@@ -31,6 +35,11 @@ export async function POST(
       typeof body?.barcode === "string"
         ? body.barcode.trim()
         : "";
+
+    const requestedRetailer =
+  typeof body?.retailer === "string"
+    ? body.retailer.trim()
+    : "";
 
     if (!barcode) {
 
@@ -63,29 +72,33 @@ export async function POST(
         barcode,
       );
 
-    if (existingLookup) {
+ if (
+  existingLookup &&
+  existingLookup.retailerName?.trim().toLowerCase() ===
+    requestedRetailer.trim().toLowerCase()
+) {
 
-      return NextResponse.json({
-        status:
-          existingLookup.status,
+  return NextResponse.json({
+    status:
+      existingLookup.status,
 
-        barcode:
-          existingLookup.barcode,
+    barcode:
+      existingLookup.barcode,
 
-        retailer:
-          existingLookup.retailerName,
+    retailer:
+      existingLookup.retailerName,
 
-        category:
-          existingLookup.category,
+    category:
+      existingLookup.category,
 
-        product:
-          existingLookup.product,
+    product:
+      existingLookup.product,
 
-        productUrl:
-          existingLookup.productUrl,
-      });
+    productUrl:
+      existingLookup.productUrl,
+  });
 
-    }
+}
 
     /*
      * STEP 1
@@ -96,9 +109,10 @@ export async function POST(
       new GeminiBarcodeIdentityProvider();
 
     const identity =
-      await identityProvider.identifyBarcode(
-        barcode,
-      );
+  await identityProvider.identifyBarcode(
+    barcode,
+    requestedRetailer,
+  );
 
     console.log(
       "BARCODE IDENTITY RESULT:",
@@ -115,15 +129,10 @@ export async function POST(
       await getRetailers();
 
     const retailer =
-      retailers.find(
-        item =>
-          item.retailer_name
-            .trim()
-            .toLowerCase() ===
-          identity.retailer
-            ?.trim()
-            .toLowerCase(),
-      );
+  matchRetailer(
+    retailers,
+    identity.retailer,
+  );
 
     if (!retailer) {
 
@@ -194,7 +203,7 @@ export async function POST(
       await checkRetailerCategoryGate({
 
         retailerName:
-          identity.retailer ?? "",
+  retailer.retailer_name,
 
         category:
           identity.category ?? "",
@@ -378,9 +387,16 @@ export async function POST(
         now,
     };
 
-    await barcodeLookupRepository.save(
-      result,
-    );
+   if (
+  result.status === "RESOLVED" &&
+  result.productUrl
+) {
+
+  await barcodeLookupRepository.save(
+    result,
+  );
+
+}
 
     return NextResponse.json({
 

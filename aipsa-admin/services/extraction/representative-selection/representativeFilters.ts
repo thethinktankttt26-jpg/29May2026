@@ -19,14 +19,6 @@ export function filterProducts(
   ) {
 
     if (
-      !product.inStock
-    ) {
-
-      continue;
-
-    }
-
-    if (
       !unique.has(
         product.url
       )

@@ -1,0 +1,815 @@
+import {
+  GoogleGenAI,
+} from "@google/genai";
+
+
+export interface GeminiImageProductMatch {
+
+  product:
+    string;
+
+  productCode:
+    string | null;
+
+  productUrl:
+    string;
+
+}
+
+
+export class GeminiImageProductUrlProvider {
+
+  private readonly ai =
+    new GoogleGenAI({
+
+      apiKey:
+        process.env.GEMINI_API_KEY,
+
+    });
+
+
+  async findProductUrl(
+
+    product:
+      string,
+
+    retailer:
+      string,
+
+    brand:
+      string | null,
+
+    category:
+      string | null,
+
+  ): Promise<
+    GeminiImageProductMatch | null
+  > {
+
+    const retailerHost =
+      this.getRetailerHost(
+        retailer,
+      );
+
+    if (!retailerHost) {
+
+      return null;
+
+    }
+
+
+    const searchTerms =
+      [
+        brand,
+        product,
+        category,
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+
+    let response;
+
+    const maximumAttempts =
+      3;
+
+    for (
+      let attempt = 1;
+      attempt <= maximumAttempts;
+      attempt++
+    ) {
+
+      try {
+
+        response =
+          await this.ai.models.generateContent({
+
+            model:
+              "gemini-3.6-flash",
+
+            contents: `
+Search Google for the exact matching catalogue product on the
+approved retailer's official website.
+
+Approved retailer:
+${retailer}
+
+Brand:
+${brand ?? "unknown"}
+
+Category:
+${category ?? "unknown"}
+
+Visual product description:
+${product}
+
+IMPORTANT:
+
+The visual product description describes how the photographed item
+looks. It is NOT necessarily the retailer's catalogue title.
+
+Your task is to identify the ACTUAL catalogue product sold by the
+approved retailer that matches the photographed item.
+
+Do NOT simply select the first similar product.
+
+Search the approved retailer's official catalogue.
+
+Use:
+- brand
+- category
+- colour
+- material
+- garment/product type
+- construction
+- style
+- distinctive characteristics
+
+The retailer may use different wording from the visual description.
+
+For example:
+
+Visual description:
+"taupe suede zip front jacket with stand collar"
+
+Actual catalogue product may be:
+"Stone Faux Suede Racer Jacket"
+
+When the evidence supports a matching catalogue product, return:
+
+Catalogue Product Title:
+<actual retailer catalogue title>
+
+Product Code:
+<retailer product code if available>
+
+Official Product URL:
+<direct official retailer product page URL>
+
+The product URL MUST:
+- belong to the approved retailer
+- be a direct product detail page
+- correspond to the catalogue product you identified
+- be supported by the Google Search result
+
+Do NOT return:
+- retailer homepage
+- retailer base URL
+- category pages
+- search pages
+- sale pages
+- social media pages
+- marketplace listings
+- reseller pages
+
+Do not invent or guess a product.
+
+If the official retailer catalogue does not provide enough evidence
+for a reliable match, return exactly:
+
+NO_MATCH
+
+Search terms:
+${searchTerms}
+`,
+
+        config: {
+
+          tools: [
+            {
+              googleSearch: {},
+            },
+          ],
+
+            },
+
+          });
+
+        break;
+
+      } catch (error) {
+
+        const status =
+          error &&
+          typeof error === "object" &&
+          "status" in error
+            ? (error as { status?: unknown }).status
+            : undefined;
+
+        const isRetryable =
+          status === 429 ||
+          status === 503;
+
+        if (
+          !isRetryable
+        ) {
+
+          throw error;
+
+        }
+
+        console.log(
+          "GEMINI PRODUCT URL RETRYABLE ERROR:",
+          {
+            attempt,
+            status,
+          },
+        );
+
+        if (
+          attempt === maximumAttempts
+        ) {
+
+          console.log(
+            "GEMINI PRODUCT URL DISCOVERY UNAVAILABLE AFTER RETRIES",
+          );
+
+          return null;
+
+        }
+
+        const retryDelay =
+          attempt * 1000;
+
+        await new Promise<void>(
+          resolve => {
+
+            setTimeout(
+              resolve,
+              retryDelay,
+            );
+
+          },
+        );
+
+      }
+
+    }
+
+    if (!response) {
+
+      return null;
+
+    }
+
+
+    const responseText =
+      response.text?.trim() ??
+      "";
+
+
+    console.log(
+      "GEMINI PRODUCT CATALOGUE RESPONSE:",
+      responseText,
+    );
+
+
+    if (
+      !responseText ||
+      responseText ===
+        "NO_MATCH"
+    ) {
+
+      return null;
+
+    }
+
+
+    const catalogueProduct =
+      this.extractCatalogueProduct(
+        responseText,
+      );
+
+    const productCode =
+      this.extractProductCode(
+        responseText,
+      );
+
+    const responseUrl =
+      this.extractUrl(
+        responseText,
+      );
+
+
+    console.log(
+      "GEMINI CATALOGUE PRODUCT:",
+      catalogueProduct,
+    );
+
+    console.log(
+      "GEMINI CATALOGUE PRODUCT CODE:",
+      productCode,
+    );
+
+    console.log(
+      "GEMINI CATALOGUE PRODUCT URL:",
+      responseUrl,
+    );
+
+
+    /*
+     * The model's URL is only accepted when it is
+     * an official product URL.
+     *
+     * We additionally inspect the grounding source
+     * and follow Google's grounding redirect.
+     */
+
+    const webSources =
+      response
+        .candidates?.[0]
+        ?.groundingMetadata
+        ?.groundingChunks
+        ?.filter(
+          (
+            chunk: any
+          ) =>
+            Boolean(
+              chunk?.web?.uri,
+            ),
+        )
+        .map(
+          (
+            chunk: any
+          ) => ({
+            uri:
+              chunk.web.uri,
+
+            title:
+              chunk.web.title ??
+              "",
+          }),
+        ) ??
+      [];
+
+
+    console.log(
+      "GEMINI PRODUCT URL GROUNDING SOURCES:",
+      JSON.stringify(
+        webSources,
+        null,
+        2,
+      ),
+    );
+
+
+    /*
+     * First resolve a grounded official product URL.
+     */
+
+    for (
+      const source of webSources
+    ) {
+
+      try {
+
+        const groundingUrl =
+          new URL(
+            source.uri,
+          );
+
+        const groundingResponse =
+          await fetch(
+            groundingUrl.toString(),
+            {
+              redirect:
+                "follow",
+            },
+          );
+
+        const finalUrl =
+          groundingResponse.url;
+
+
+        console.log(
+          "GEMINI PRODUCT URL FINAL SOURCE:",
+          finalUrl,
+        );
+
+
+        if (!finalUrl) {
+
+          continue;
+
+        }
+
+
+        const sourceUrl =
+          new URL(
+            finalUrl,
+          );
+
+
+        const hostname =
+          sourceUrl.hostname
+            .replace(
+              /^www\./,
+              "",
+            )
+            .toLowerCase();
+
+
+        if (
+          hostname !==
+          retailerHost
+        ) {
+
+          continue;
+
+        }
+
+
+        const path =
+          sourceUrl.pathname
+            .toLowerCase();
+
+
+        const isProductPage =
+          path.includes(
+            "/style/",
+          ) ||
+          path.includes(
+            "/product/",
+          ) ||
+          path.includes(
+            "/products/",
+          ) ||
+          path.includes(
+            "/p/",
+          ) ||
+          path.includes(
+            "/item/",
+          ) ||
+          path.includes(
+            "/buy/",
+          );
+
+
+        if (
+          !isProductPage
+        ) {
+
+          continue;
+
+        }
+
+
+        /*
+         * If Gemini supplied a direct URL, require the
+         * grounded URL to agree with it when possible.
+         *
+         * If the grounded source is the official product
+         * page identified by Gemini, this is our accepted
+         * catalogue match.
+         */
+
+        if (
+          responseUrl &&
+          this.normalizeUrl(
+            responseUrl,
+          ) !==
+          this.normalizeUrl(
+            sourceUrl.toString(),
+          )
+        ) {
+
+          console.log(
+            "GEMINI PRODUCT URL RESPONSE/GROUNDING DIFFER:",
+            {
+              responseUrl,
+              groundedUrl:
+                sourceUrl.toString(),
+            },
+          );
+
+          /*
+           * Grounding is authoritative for the actual
+           * page reached from Google's search result.
+           * Use the grounded official product URL.
+           */
+
+        }
+
+
+        if (
+          !catalogueProduct
+        ) {
+
+          return null;
+
+        }
+
+
+        console.log(
+          "GEMINI PRODUCT URL SELECTED SOURCE:",
+          sourceUrl.toString(),
+        );
+
+
+        return {
+
+          product:
+            catalogueProduct,
+
+          productCode,
+
+          productUrl:
+            sourceUrl.toString(),
+
+        };
+
+      } catch (
+        error
+      ) {
+
+        console.log(
+          "GEMINI PRODUCT URL SOURCE RESOLUTION FAILED:",
+          error,
+        );
+
+        continue;
+
+      }
+
+    }
+
+
+    /*
+     * Fallback: if Gemini returned a direct official
+     * product URL but Google did not expose a usable
+     * grounding redirect, validate the URL itself.
+     *
+     * We do NOT invent or construct the URL.
+     */
+
+    if (
+      responseUrl
+    ) {
+
+      try {
+
+        const parsedUrl =
+          new URL(
+            responseUrl,
+          );
+
+
+        const hostname =
+          parsedUrl.hostname
+            .replace(
+              /^www\./,
+              "",
+            )
+            .toLowerCase();
+
+
+        const path =
+          parsedUrl.pathname
+            .toLowerCase();
+
+
+        const isProductPage =
+          hostname ===
+            retailerHost &&
+          (
+            path.includes(
+              "/style/",
+            ) ||
+            path.includes(
+              "/product/",
+            ) ||
+            path.includes(
+              "/products/",
+            ) ||
+            path.includes(
+              "/p/",
+            ) ||
+            path.includes(
+              "/item/",
+            ) ||
+            path.includes(
+              "/buy/",
+            )
+          );
+
+
+        if (
+          isProductPage &&
+          catalogueProduct
+        ) {
+
+          console.log(
+            "GEMINI PRODUCT URL SELECTED RESPONSE URL:",
+            parsedUrl.toString(),
+          );
+
+
+          return {
+
+            product:
+              catalogueProduct,
+
+            productCode,
+
+            productUrl:
+              parsedUrl.toString(),
+
+          };
+
+        }
+
+      } catch {
+
+        return null;
+
+      }
+
+    }
+
+
+    console.log(
+      "GEMINI PRODUCT URL: NO APPROVED PRODUCT SOURCE",
+    );
+
+
+    return null;
+
+  }
+
+
+  private extractCatalogueProduct(
+    text:
+      string,
+  ): string | null {
+
+    const match =
+      text.match(
+        /(?:Catalogue Product Title|Product Title|Catalogue Product)\s*:\s*(.+)/i,
+      );
+
+
+    if (
+      match?.[1]
+    ) {
+
+      return match[1]
+        .replace(
+          /\*\*/g,
+          "",
+        )
+        .trim();
+
+    }
+
+
+    /*
+     * Controlled Gemini responses may use Markdown
+     * numbering instead of the requested labels.
+     */
+
+    const numbered =
+      text.match(
+        /1\.\s*\*{0,2}(?:Catalogue Product Title|Product Title)\*{0,2}\s*:\s*(.+)/i,
+      );
+
+
+    if (
+      numbered?.[1]
+    ) {
+
+      return numbered[1]
+        .replace(
+          /\*\*/g,
+          "",
+        )
+        .trim();
+
+    }
+
+
+    return null;
+
+  }
+
+
+  private extractProductCode(
+    text:
+      string,
+  ): string | null {
+
+    const match =
+      text.match(
+        /(?:Product Code|Style Code|Product ID)\s*:\s*([A-Za-z0-9-]+)/i,
+      );
+
+
+    return match?.[1]?.trim() ??
+      null;
+
+  }
+
+
+  private extractUrl(
+    text:
+      string,
+  ): string | null {
+
+    const markdown =
+      text.match(
+        /\]\((https?:\/\/[^)\s]+)\)/i,
+      );
+
+
+    if (
+      markdown?.[1]
+    ) {
+
+      return markdown[1];
+
+    }
+
+
+    const plain =
+      text.match(
+        /https?:\/\/[^\s<>)]+/i,
+      );
+
+
+    if (
+      plain?.[0]
+    ) {
+
+      return plain[0]
+        .replace(
+          /[.,]+$/,
+          "",
+        );
+
+    }
+
+
+    return null;
+
+  }
+
+
+  private getRetailerHost(
+    retailer:
+      string,
+  ): string | null {
+
+    const normalized =
+      retailer
+        .toLowerCase()
+        .trim();
+
+
+    if (
+      normalized.includes(
+        "next",
+      )
+    ) {
+
+      return "next.co.uk";
+
+    }
+
+
+    return null;
+
+  }
+
+
+  private normalizeUrl(
+    value:
+      string,
+  ): string {
+
+    try {
+
+      const url =
+        new URL(
+          value,
+        );
+
+      url.hash = "";
+
+      return url
+        .toString()
+        .replace(
+          /\/$/,
+          "",
+        )
+        .toLowerCase();
+
+    } catch {
+
+      return value
+        .trim()
+        .toLowerCase();
+
+    }
+
+  }
+
+}

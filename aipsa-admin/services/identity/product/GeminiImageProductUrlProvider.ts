@@ -88,7 +88,7 @@ export class GeminiImageProductUrlProvider {
               "gemini-3.6-flash",
 
             contents: `
-Search Google for the actual catalogue product matching the
+ Google for the actual catalogue product matching the
 photographed item.
 
 Approved retailer:
@@ -153,7 +153,7 @@ The URL must:
 - be supported by the Google Search result
 
 Do not return:
-- retailer homepage
+- retailer homepageSearch
 - retailer base URL
 - category pages
 - search pages
