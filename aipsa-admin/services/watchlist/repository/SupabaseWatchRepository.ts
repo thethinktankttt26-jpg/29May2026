@@ -35,6 +35,7 @@ export class SupabaseWatchRepository
       selectedSize: data.selected_size ?? undefined,
       selectedColour: data.selected_colour ?? undefined,
       targetPrice: data.target_price ?? undefined,
+      active: true,
       createdAt: new Date(data.created_at),
     };
 

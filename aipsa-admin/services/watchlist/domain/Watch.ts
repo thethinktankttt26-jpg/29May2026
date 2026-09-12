@@ -10,6 +10,7 @@ export interface Watch {
   selectedColour?: string;
 
   targetPrice?: string;
+  active: boolean;
 
   createdAt: Date;
 }

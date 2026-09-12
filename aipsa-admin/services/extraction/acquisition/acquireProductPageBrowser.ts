@@ -5,7 +5,8 @@ import {
 } from "./acquisitionTypes";
 
 export async function acquireProductPageBrowser(
-  requestedUrl: string
+  requestedUrl: string,
+  options: { monitoringResourceBlocking?: boolean } = {},
 ): Promise<ProductPageAcquisitionResult> {
   const acquiredAt = new Date().toISOString();
 
@@ -32,6 +33,31 @@ browser =
 
 const page =
   await context.newPage();
+
+    if (options.monitoringResourceBlocking) {
+      await page.route("**/*", async (route) => {
+        const request = route.request();
+        const resourceType = request.resourceType();
+        const url = request.url().toLowerCase();
+
+        const blockedResourceType =
+          resourceType === "image" ||
+          resourceType === "media" ||
+          resourceType === "font";
+
+        const blockedTrackingRequest =
+          /google-analytics|googletagmanager|doubleclick|googleadservices|facebook\.net|connect\.facebook|hotjar|fullstory|segment\.io|amplitude|mixpanel|clarity\.ms|adservice/.test(
+            url,
+          );
+
+        if (blockedResourceType || blockedTrackingRequest) {
+          await route.abort();
+          return;
+        }
+
+        await route.continue();
+      });
+    }
 
     const response = await page.goto(requestedUrl, {
       waitUntil: "domcontentloaded",

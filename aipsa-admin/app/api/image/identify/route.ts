@@ -303,28 +303,31 @@ console.log(
     }
 
 
-    return NextResponse.json({
+ return NextResponse.json({
 
-      status,
+  status,
 
-      product:
-        catalogueProduct,
+  retailerId:
+    retailer.id,
 
-      brand:
-        identity.brand,
+  product:
+    catalogueProduct,
 
-      retailer:
-        retailer.retailer_name,
+  brand:
+    identity.brand,
 
-      category:
-        gate.category,
+  retailer:
+    retailer.retailer_name,
 
-      productUrl:
-        status === "RESOLVED"
-          ? productUrl
-          : null,
+  category:
+    gate.category,
 
-    });
+  productUrl:
+    status === "RESOLVED"
+      ? productUrl
+      : null,
+
+});
 
   } catch (error) {
 

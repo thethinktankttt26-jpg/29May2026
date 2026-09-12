@@ -18,4 +18,6 @@ export interface ProductIdentity {
   createdAt: Date;
 
   updatedAt: Date;
+  
+  productUrl?: string;
 }

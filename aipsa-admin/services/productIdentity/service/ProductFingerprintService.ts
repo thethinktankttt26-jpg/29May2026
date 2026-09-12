@@ -7,6 +7,8 @@ export interface ProductFingerprintInput {
   colour?: string;
   gender?: string;
   category?: string;
+  productUrl?: string;
+
 }
 
 export class ProductFingerprintService {

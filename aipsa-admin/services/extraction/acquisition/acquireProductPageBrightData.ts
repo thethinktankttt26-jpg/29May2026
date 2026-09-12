@@ -19,7 +19,8 @@ const sessionManager =
 
 
 async function acquireProductPageBrightDataInternal(
-  requestedUrl: string
+  requestedUrl: string,
+  options: { monitoringResourceBlocking?: boolean } = {},
 ): Promise<ProductPageAcquisitionResult> {
 
   const acquiredAt =
@@ -65,10 +66,30 @@ async function acquireProductPageBrightDataInternal(
     const page =
       await context.newPage();
 
-console.log(
-  "BRIGHT DATA: Navigating:",
-  requestedUrl
-);
+    if (options.monitoringResourceBlocking) {
+      await page.route("**/*", async (route) => {
+        const request = route.request();
+        const resourceType = request.resourceType();
+        const url = request.url().toLowerCase();
+
+        const blockedResourceType =
+          resourceType === "image" ||
+          resourceType === "media" ||
+          resourceType === "font";
+
+        const blockedTrackingRequest =
+          /google-analytics|googletagmanager|doubleclick|googleadservices|facebook\.net|connect\.facebook|hotjar|fullstory|segment\.io|amplitude|mixpanel|clarity\.ms|adservice/.test(
+            url,
+          );
+
+        if (blockedResourceType || blockedTrackingRequest) {
+          await route.abort();
+          return;
+        }
+
+        await route.continue();
+      });
+    }
 
     const response =
       await page.goto(
@@ -78,16 +99,6 @@ console.log(
           timeout: 60000,
         }
       );
-
-      console.log(
-  "PAGE TITLE:",
-  await page.title()
-);
-
-console.log(
-  "CURRENT URL:",
-  page.url()
-);
 
     if (!response) {
 
@@ -163,12 +174,6 @@ if (
 
 if (!validation.valid) {
 
-  console.log(
-    "INVALID PRODUCT PAGE:",
-    validation.reason,
-    "- resetting browser session."
-  );
-
   await sessionManager.reset();
 
   return {
@@ -199,20 +204,6 @@ if (!validation.valid) {
   };
 
 }
-
-console.log(
-  "FIRST 500 HTML CHARS:"
-);
-
-console.log(
-  html.substring(0, 500)
-);
-
-      console.log(
-  "BRIGHT DATA SUCCESS:",
-  response.status(),
-  page.url()
-);
 
     return {
 
@@ -274,12 +265,14 @@ console.log(
 }
 
 export async function acquireProductPageBrightData(
-  requestedUrl: string
+  requestedUrl: string,
+  options: { monitoringResourceBlocking?: boolean } = {},
 ): Promise<ProductPageAcquisitionResult> {
 
 const firstAttempt =
   await acquireProductPageBrightDataInternal(
-    requestedUrl
+    requestedUrl,
+    options
   );
 
 if (
@@ -299,19 +292,11 @@ if (
   return firstAttempt;
 }
 
-console.log(
-  "BRIGHT DATA FIRST ATTEMPT FAILED:",
-  firstAttempt.error
-);
-
-console.log(
-  "Retrying Bright Data with a fresh browser session..."
-);
-
 await sessionManager.reset();
 
 return acquireProductPageBrightDataInternal(
-  requestedUrl
+  requestedUrl,
+  options
 );
 
 }

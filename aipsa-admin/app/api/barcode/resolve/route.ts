@@ -85,6 +85,9 @@ export async function POST(
     barcode:
       existingLookup.barcode,
 
+    retailerId:
+      existingLookup.retailerId,
+
     retailer:
       existingLookup.retailerName,
 
@@ -173,16 +176,19 @@ export async function POST(
 
       return NextResponse.json({
         status:
-          result.status,
+  result.status,
 
-        barcode:
-          result.barcode,
+barcode:
+  result.barcode,
 
-        retailer:
-          result.retailerName,
+retailerId:
+  result.retailerId,
 
-        category:
-          result.category,
+retailer:
+  result.retailerName,
+
+category:
+  result.category,
 
         product:
           result.product,
@@ -405,6 +411,9 @@ export async function POST(
 
       barcode:
         result.barcode,
+
+      retailerId:
+        result.retailerId,
 
       retailer:
         result.retailerName,

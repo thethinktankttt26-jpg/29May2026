@@ -12,6 +12,8 @@ create table if not exists watches (
 
     target_price text,
 
+    active boolean not null default true,
+
     created_at timestamptz not null,
 
     constraint fk_watch_product_identity

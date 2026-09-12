@@ -14,6 +14,7 @@ import { supabase } from "../../../services/supabase/client";
 
 export default function RetailersPage() {
   const [retailers, setRetailers] = useState<any[]>([]);
+  const [reliability, setReliability] = useState<any[]>([]);
   const [selectedRetailerId, setSelectedRetailerId] =
   useState<string>("ALL");
   const [open, setOpen] = useState(false);
@@ -39,8 +40,23 @@ export default function RetailersPage() {
 
   // Load retailers
   const loadData = async () => {
-    const data = await loadRetailers();
+    const [data, reliabilityResponse] =
+      await Promise.all([
+        loadRetailers(),
+        fetch("/api/retailers/reliability"),
+      ]);
+
+    if (!reliabilityResponse.ok) {
+      throw new Error(
+        "Failed to load retailer monitoring reliability."
+      );
+    }
+
+    const reliabilityData =
+      await reliabilityResponse.json();
+
     setRetailers(data);
+    setReliability(reliabilityData);
   };
 
   const filteredRetailers =
@@ -108,7 +124,20 @@ export default function RetailersPage() {
 </div>
 
 <RetailerTable
-  retailers={filteredRetailers}
+  retailers={filteredRetailers.map((retailer) => ({
+    ...retailer,
+    reliability:
+      reliability.find(
+        (item) =>
+          item.retailerId === retailer.id
+      ) ?? {
+        retailerId: retailer.id,
+        activeGroup: 1,
+        consecutiveFailures: 0,
+        lastFailureAt: null,
+        lastFailureReason: null,
+      },
+  }))}
 
   onEdit={(retailer) => {
 

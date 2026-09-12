@@ -18,12 +18,23 @@ export class ProductIdentityService {
   ): Promise<ProductIdentity> {
     const fingerprint = this.fingerprintService.generate(input);
 
-    const existing = await this.repository.findByFingerprint(
+        const existing = await this.repository.findByFingerprint(
       input.retailerId,
       fingerprint
     );
 
     if (existing) {
+      if (
+        input.productUrl &&
+        existing.productUrl !== input.productUrl
+      ) {
+        return this.repository.update({
+          ...existing,
+          productUrl: input.productUrl,
+          updatedAt: new Date(),
+        });
+      }
+
       return existing;
     }
 
@@ -38,6 +49,7 @@ export class ProductIdentityService {
       colour: input.colour,
       gender: input.gender,
       category: input.category,
+      productUrl: input.productUrl,
       createdAt: now,
       updatedAt: now,
     };

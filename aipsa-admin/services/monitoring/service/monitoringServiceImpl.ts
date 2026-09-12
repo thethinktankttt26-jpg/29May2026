@@ -10,6 +10,19 @@ import { ProductSnapshotMapper } from "../mapping/productSnapshotMapper";
 
 import { PriceHistoryService } from "@/services/deal-intelligence/history/priceHistoryService";
 import { DealIntelligenceOrchestrator } from "@/services/deal-intelligence/orchestration/dealIntelligenceOrchestrator";
+import { MicroChangeHashService } from "../microChange/microChangeHashService";
+import { extractMicroChange } from "../microChange/microChangeExtractor";
+import { checkFastLine } from "../fastline/fastLineChecker";
+import { acquireProductPage } from "@/services/extraction/acquisition/acquireProductPage";
+import { ProductSnapshotSafetyValidator } from "../validation/productSnapshotSafetyValidator";
+import { WatchEligibilityEngine } from "../eligibility/WatchEligibilityEngine";
+import { PushNotificationService } from "../../push/pushNotificationService";
+import { RetailerReliabilityRepository } from "../reliability/RetailerReliabilityRepository";
+import {
+  RETAILER_FAILURE_THRESHOLD,
+  RETAILER_RETRY_COUNT,
+  waitForRetailerRetry,
+} from "../reliability/RetailerMonitoringRetryPolicy";
 
 export class MonitoringServiceImpl
   implements MonitoringService {
@@ -20,11 +33,24 @@ export class MonitoringServiceImpl
   private readonly snapshotMapper =
     new ProductSnapshotMapper();
 
+  private readonly microChangeHashService =
+    new MicroChangeHashService();
+
+  private readonly snapshotSafetyValidator =
+    new ProductSnapshotSafetyValidator();
+
+  private readonly watchEligibilityEngine =
+    new WatchEligibilityEngine();
+
+  private readonly pushNotificationService =
+    new PushNotificationService();
+
   constructor(
     private readonly repository: MonitoringRepository,
     private readonly comparisonService: SnapshotComparisonService,
     private readonly priceHistoryService: PriceHistoryService,
     private readonly dealIntelligenceOrchestrator: DealIntelligenceOrchestrator,
+    private readonly retailerReliabilityRepository: RetailerReliabilityRepository,
   ) {}
 
   async evaluate(
@@ -36,12 +62,222 @@ export class MonitoringServiceImpl
         request.productId,
       );
 
-    const extraction =
-  await this.extractionOrchestrator.execute({
-    productUrl: request.productUrl,
-    retailerId: request.retailerId,
-    category: request.category,
-  });
+    const previousFastLineState =
+      await this.repository.loadFastLineState(
+        request.productId,
+      );
+
+    const fastLine =
+      await checkFastLine(
+        request.productUrl,
+        previousFastLineState?.signalType ?? null,
+        previousFastLineState?.signal ?? null,
+      );
+
+    if (
+      fastLine.decision === "UNCHANGED" &&
+      previousSnapshot
+    ) {
+      return {
+        status: MonitoringStatus.Completed,
+        previousSnapshot,
+        currentSnapshot: previousSnapshot,
+        detectedChanges: {
+          priceChanged: false,
+          stockChanged: false,
+          sizesChanged: false,
+          unavailableChanged: false,
+        },
+        dealIntelligence: null,
+      };
+    }
+
+    let microChangeHash: string | null = null;
+
+    const microAcquisition =
+      await acquireProductPage(
+        request.productUrl,
+        {
+          monitoringResourceBlocking: true,
+        },
+      );
+
+    if (
+      microAcquisition.status === "SUCCESS" &&
+      microAcquisition.html
+    ) {
+      const microChange =
+        extractMicroChange(
+          microAcquisition.html,
+          request.selectedSize,
+        );
+
+      if (
+        microChange.matched &&
+        microChange.requestedSizeStock !== null
+      ) {
+        microChangeHash =
+          this.microChangeHashService.generate({
+            price: microChange.price,
+            requestedSize: microChange.requestedSize,
+            requestedSizeStock:
+              microChange.requestedSizeStock,
+          });
+
+        const hasPreviousMicroChangeHash =
+          previousFastLineState?.microChangeHash !== null &&
+          previousFastLineState?.microChangeHash !== undefined;
+
+        if (
+          hasPreviousMicroChangeHash &&
+          previousFastLineState.microChangeHash ===
+            microChangeHash
+        ) {
+          if (
+            fastLine.signalType &&
+            fastLine.signal
+          ) {
+            await this.repository.saveFastLineState(
+              request.productId,
+              {
+                signalType: fastLine.signalType,
+                signal: fastLine.signal,
+                microChangeHash,
+                checkedAt: new Date(),
+              },
+            );
+          } else if (previousFastLineState) {
+            await this.repository.saveFastLineState(
+              request.productId,
+              {
+                signalType:
+                  previousFastLineState.signalType,
+                signal:
+                  previousFastLineState.signal,
+                microChangeHash,
+                checkedAt: new Date(),
+              },
+            );
+          }
+
+          return {
+            status: MonitoringStatus.Completed,
+            previousSnapshot,
+            currentSnapshot: previousSnapshot!,
+            detectedChanges: {
+              priceChanged: false,
+              stockChanged: false,
+              sizesChanged: false,
+              unavailableChanged: false,
+            },
+            dealIntelligence: null,
+          };
+        }
+      }
+    }
+
+    const reliabilityState =
+      await this.retailerReliabilityRepository.loadState(
+        request.retailerId,
+      );
+
+    const executeExtraction =
+      async () =>
+        this.extractionOrchestrator.execute({
+          productUrl: request.productUrl,
+          retailerId: request.retailerId,
+          category: request.category,
+        });
+
+    let extraction;
+
+    if (
+      reliabilityState?.activeGroup === 2
+    ) {
+      let lastError: unknown = null;
+
+      for (
+        let attempt = 0;
+        attempt < RETAILER_RETRY_COUNT;
+        attempt++
+      ) {
+        try {
+          extraction = await executeExtraction();
+          break;
+        } catch (error) {
+          lastError = error;
+
+          if (
+            attempt <
+            RETAILER_RETRY_COUNT - 1
+          ) {
+            await waitForRetailerRetry();
+          }
+        }
+      }
+
+      if (!extraction) {
+        throw lastError instanceof Error
+          ? lastError
+          : new Error(
+              "Retailer monitoring extraction failed.",
+            );
+      }
+    } else {
+      try {
+        extraction = await executeExtraction();
+
+      } catch (error) {
+        const failureReason =
+          error instanceof Error
+            ? error.message
+            : "Retailer monitoring extraction failed.";
+
+        const failureCount =
+          await this.retailerReliabilityRepository.recordFailure(
+            request.retailerId,
+            failureReason,
+          );
+
+        if (
+          failureCount <
+          RETAILER_FAILURE_THRESHOLD
+        ) {
+          throw error;
+        }
+
+        let lastError: unknown = error;
+
+        for (
+          let attempt = 0;
+          attempt < RETAILER_RETRY_COUNT;
+          attempt++
+        ) {
+          try {
+            extraction =
+              await executeExtraction();
+
+
+            break;
+          } catch (retryError) {
+            lastError = retryError;
+
+            if (
+              attempt <
+              RETAILER_RETRY_COUNT - 1
+            ) {
+              await waitForRetailerRetry();
+            }
+          }
+        }
+
+        if (!extraction) {
+          throw lastError instanceof Error
+            ? lastError
+            : error;
+        }
+      }
+    }
 
     const currentSnapshot =
       this.snapshotMapper.map(
@@ -49,10 +285,81 @@ export class MonitoringServiceImpl
         extraction.extractedAt,
       );
 
+    const safetyValidation =
+  this.snapshotSafetyValidator.validate(
+    extraction.product,
+    currentSnapshot,
+  );
+
+if (!safetyValidation.valid) {
+  throw new Error(
+    `Monitoring snapshot rejected: ${safetyValidation.errors.join(" ")}`,
+  );
+}
+
+await this.retailerReliabilityRepository.recordSuccess(
+  request.retailerId,
+);
+
+    if (
+      fastLine.signalType &&
+      fastLine.signal
+    ) {
+      await this.repository.saveFastLineState(
+        request.productId,
+        {
+          signalType: fastLine.signalType,
+          signal: fastLine.signal,
+          microChangeHash,
+          checkedAt: new Date(),
+        },
+      );
+    } else if (
+      previousFastLineState &&
+      microChangeHash
+    ) {
+      await this.repository.saveFastLineState(
+        request.productId,
+        {
+          signalType:
+            previousFastLineState.signalType,
+          signal:
+            previousFastLineState.signal,
+          microChangeHash,
+          checkedAt: new Date(),
+        },
+      );
+    }
+
     const detectedChanges =
       this.comparisonService.compare(
         previousSnapshot,
         currentSnapshot,
+      );
+
+    const watchEligibility =
+      this.watchEligibilityEngine.evaluate(
+        currentSnapshot,
+        request.targetPrice,
+        request.selectedSize,
+      );
+
+    const dealAlertEligible =
+      watchEligibility.alertType === "DEAL";
+
+    const outOfStockAlertEligible =
+      watchEligibility.alertType === "OUT_OF_STOCK";
+
+    const shouldCreateDealAlert =
+      await this.repository.transitionDealCondition(
+        request.watchlistId,
+        dealAlertEligible,
+      );
+
+    const shouldCreateOutOfStockAlert =
+      await this.repository.transitionOutOfStockCondition(
+        request.watchlistId,
+        outOfStockAlertEligible,
       );
 
     await this.repository.saveSnapshot(
@@ -61,25 +368,61 @@ export class MonitoringServiceImpl
     );
 
     if (
-  currentSnapshot.price !== null &&
-  currentSnapshot.currency !== null
-) {
+      (shouldCreateDealAlert || shouldCreateOutOfStockAlert) &&
+      currentSnapshot.price !== null &&
+      currentSnapshot.currency !== null
+    ) {
+      await this.repository.saveAlert({
+        userId: request.userId,
+        watchId: request.watchlistId,
+        productIdentityId: request.productId,
+        alertType:
+          shouldCreateOutOfStockAlert
+            ? "OUT_OF_STOCK"
+            : "DEAL",
+        oldPrice: previousSnapshot?.price ?? null,
+        newPrice: currentSnapshot.price,
+        targetPrice: request.targetPrice,
+        currency: currentSnapshot.currency,
+        selectedSize: request.selectedSize,
+        productUrl: request.productUrl,
+      });
 
-  await this.priceHistoryService.record({
-    productId: request.productId,
-    price: currentSnapshot.price,
-    currency: currentSnapshot.currency,
-    capturedAt: currentSnapshot.extractedAt,
-  });
+      await this.pushNotificationService.sendWatchAlert({
+        userId: request.userId,
+        watchId: request.watchlistId,
+        productIdentityId: request.productId,
+        alertType:
+          shouldCreateOutOfStockAlert
+            ? "OUT_OF_STOCK"
+            : "DEAL",
+        oldPrice: previousSnapshot?.price ?? null,
+        newPrice: currentSnapshot.price,
+        targetPrice: request.targetPrice,
+        currency: currentSnapshot.currency,
+        selectedSize: request.selectedSize,
+        productUrl: request.productUrl,
+      });
+    }
 
-}
+    if (
+      currentSnapshot.price !== null &&
+      currentSnapshot.currency !== null
+    ) {
+      await this.priceHistoryService.record({
+        productId: request.productId,
+        price: currentSnapshot.price,
+        currency: currentSnapshot.currency,
+        capturedAt: currentSnapshot.extractedAt,
+      });
+    }
 
-const dealIntelligence =
-  await this.dealIntelligenceOrchestrator.analyze({
-    productId: request.productId,
-    currentPrice: currentSnapshot.price ?? 0,
-    currency: currentSnapshot.currency ?? "",
-  });
+    const dealIntelligence =
+      await this.dealIntelligenceOrchestrator.analyze({
+        productId: request.productId,
+        currentPrice: currentSnapshot.price ?? 0,
+        currency: currentSnapshot.currency ?? "",
+      });
 
     return {
       status: MonitoringStatus.Completed,
@@ -88,7 +431,5 @@ const dealIntelligence =
       detectedChanges,
       dealIntelligence,
     };
-
   }
-
 }

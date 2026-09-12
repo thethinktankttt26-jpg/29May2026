@@ -35,6 +35,7 @@ export class WatchlistIntelligenceService {
       selectedSize,
       selectedColour,
       targetPrice,
+      active: true,
       createdAt: new Date(),
     };
 

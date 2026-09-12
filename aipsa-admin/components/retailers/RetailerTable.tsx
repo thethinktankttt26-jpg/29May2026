@@ -46,6 +46,8 @@ export default function RetailerTable({
         <th>Retailer</th>
         <th>Country</th>
         <th>Status</th>
+        <th>Monitoring</th>
+        <th>Failures</th>
         <th>Active</th>
         <th>Actions</th>
 
@@ -70,6 +72,14 @@ export default function RetailerTable({
             <td>{retailer.country}</td>
 
             <td>{retailer.status}</td>
+
+            <td>
+              Group {retailer.reliability?.activeGroup ?? 1}
+            </td>
+
+            <td>
+              {retailer.reliability?.consecutiveFailures ?? 0}
+            </td>
 
             <td>
 

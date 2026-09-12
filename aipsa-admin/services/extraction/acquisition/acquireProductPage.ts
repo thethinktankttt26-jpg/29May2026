@@ -29,6 +29,7 @@ import {
 
 export interface AcquireProductPageOptions {
   controlledSampleFilePath?: string;
+  monitoringResourceBlocking?: boolean;
 }
 
 export async function acquireProductPage(
@@ -42,11 +43,6 @@ export async function acquireProductPage(
   );
 
 if (cachedHtml) {
-
-  console.log(
-    "CACHE HIT:",
-    requestedUrl
-  );
 
   return {
 
@@ -81,13 +77,6 @@ if (cachedHtml) {
   const directResult =
     await acquireProductPageDirect(requestedUrl);
 
-  console.log(
-  "DIRECT ACQUISITION:",
-  directResult.status,
-  directResult.httpStatus,
-  directResult.error
-);
-
  if (
   directResult.status === "SUCCESS"
 ) {
@@ -100,11 +89,6 @@ if (cachedHtml) {
       );
 
     if (!validation.valid) {
-
-      console.log(
-        "DIRECT ACQUISITION INVALID:",
-        validation.reason
-      );
 
     } else {
 
@@ -127,7 +111,8 @@ if (cachedHtml) {
 
   const brightDataResult =
   await acquireProductPageBrightData(
-    requestedUrl
+    requestedUrl,
+    options
   );
 
 if (
@@ -164,7 +149,8 @@ if (
 
 const browserResult =
   await acquireProductPageBrowser(
-    requestedUrl
+    requestedUrl,
+    options
   );
 
 if (
