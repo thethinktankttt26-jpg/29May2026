@@ -1,3 +1,6 @@
+
+import { JSONPath } from "jsonpath-plus";
+
 import {
   CompiledStage,
 } from "./runtimeCompilerTypes";
@@ -21,9 +24,7 @@ export class JsonLdExecutor {
   ): RuntimeExtractionResult {
 
     const context =
-      this.contextBuilder.build(
-        html
-      );
+      this.contextBuilder.build(html);
 
     const values:
       Record<
@@ -32,117 +33,200 @@ export class JsonLdExecutor {
       > = {};
 
     for (
-      const [
-        fieldName,
-        compiledField,
-      ]
-      of Object.entries(
-        stage.fields
-      )
+      const [fieldName, compiledField]
+      of Object.entries(stage.fields)
     ) {
 
-      let value:
-        string | string[] | null =
-        null;
+      const selectors =
+        compiledField.selectors ?? [];
 
-      if (
-        compiledField.source ===
-"JSON_LD"
-      ) {
+      let extracted:
+        string[] = [];
 
-        value =
-          this.extractFromJsonLd(
-            context.jsonLdDocuments,
-            compiledField.selectors[0]
-  ?.selector
+      for (const selector of selectors) {
+
+        const path =
+          this.normalizePath(
+            selector.selector
           );
+
+        if (!path) {
+          continue;
+        }
+
+        const results: unknown[] = [];
+
+        for (const document of context.jsonLdDocuments) {
+
+          const filterMatched =
+            this.matchesFilter(
+              document,
+              compiledField.jsonLdFilter
+            );
+
+          if (!filterMatched) {
+            continue;
+          }
+
+          try {
+
+            const matches =
+              JSONPath({
+                path,
+                json: document,
+                wrap: true,
+                flatten: true,
+              }) as unknown[];
+
+            results.push(...matches);
+
+          } catch {
+            // Ignore invalid JSONPath selectors.
+          }
+
+                    if (
+            !compiledField.multiple &&
+            results.some(
+              value =>
+                value !== null &&
+                value !== undefined &&
+                String(value).trim().length > 0
+            )
+          ) {
+            break;
+          }
+
+        }
+
+        extracted =
+          results
+            .filter(
+              value =>
+                value !== null &&
+                value !== undefined
+            )
+            .map(value => String(value))
+            .filter(value => value.trim().length > 0);
+
+        // Use the first selector that produces a result.
+        if (extracted.length > 0) {
+          break;
+        }
 
       }
 
       values[fieldName] =
-        value;
+        compiledField.multiple
+          ? extracted.length > 0
+            ? extracted
+            : null
+          : extracted[0] ?? null;
 
     }
 
     return {
-
       values,
-
     };
 
   }
 
-  private extractFromJsonLd(
-    documents: unknown[],
-    path?: string
-  ): string | string[] | null {
+  private normalizePath(
+    path: string
+  ): string {
 
-    if (!path) {
+    const trimmed =
+      path.trim();
 
-      return null;
-
+    if (!trimmed) {
+      return "";
     }
 
-    for (
-      const document
-      of documents
-    ) {
+    if (trimmed.startsWith("$")) {
+      return trimmed;
+    }
 
-      const value =
-        this.readPath(
-          document,
-          path
-        );
+    // JSON-LD properties such as @type
+    if (trimmed.startsWith("@")) {
 
-      if (
-        value !== undefined &&
-        value !== null
-      ) {
+      const match =
+        trimmed.match(/^(@[^.[\]]+)(.*)$/);
 
-        return Array.isArray(
-          value
-        )
-          ? value.map(
-              item =>
-                String(item)
-            )
-          : String(value);
-
+      if (match) {
+        return `$['${match[1]}']${match[2]}`;
       }
 
     }
 
-    return null;
+    if (trimmed.startsWith("[")) {
+      return `$${trimmed}`;
+    }
+
+    return `$.${trimmed}`;
 
   }
 
-  private readPath(
-    object: unknown,
-    path: string
-  ): unknown {
+  private matchesFilter(
+    document: unknown,
+    filter?: {
+      path: string;
+      equals: string;
+    }
+  ): boolean {
 
-    let current =
-      object as any;
-
-    for (
-      const part
-      of path.split(".")
-    ) {
-
-      if (
-        current == null
-      ) {
-
-        return undefined;
-
-      }
-
-      current =
-        current[part];
-
+    if (!filter) {
+      return true;
     }
 
-    return current;
+    // Read JSON-LD @type directly.
+    // JSONPath-Plus cannot reliably parse this special property path.
+    if (filter.path === "@type") {
+
+      if (
+        !document ||
+        typeof document !== "object"
+      ) {
+        return false;
+      }
+
+      const typeValue =
+        (document as Record<string, unknown>)["@type"];
+
+      if (Array.isArray(typeValue)) {
+        return typeValue.some(
+          value => String(value) === filter.equals
+        );
+      }
+
+      return String(typeValue) === filter.equals;
+    }
+
+    const path =
+      this.normalizePath(filter.path);
+
+    if (!path) {
+      return false;
+    }
+
+    try {
+
+      const results =
+        JSONPath({
+          path,
+          json: document,
+          wrap: true,
+          flatten: true,
+        }) as unknown[];
+
+      return results.some(
+        value =>
+          String(value) === filter.equals
+      );
+
+    } catch {
+
+      return false;
+
+    }
 
   }
 

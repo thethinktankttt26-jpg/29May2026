@@ -19,6 +19,10 @@ import {
 } from "./acquireProductPageBrightData";
 
 import {
+  acquireProductPageWebUnlocker,
+} from "./acquireProductPageWebUnlocker";
+
+import {
   getCachedHtml,
   cacheHtml,
 } from "./ProductAcquisitionCache";
@@ -30,6 +34,10 @@ import {
 export interface AcquireProductPageOptions {
   controlledSampleFilePath?: string;
   monitoringResourceBlocking?: boolean;
+  forceFresh?: boolean;
+  allowBrowserFallback?: boolean;
+  monitoringSelectiveEscalation?: boolean;
+  brightDataCaptchaDiagnostic?: boolean;
 }
 
 export async function acquireProductPage(
@@ -38,9 +46,9 @@ export async function acquireProductPage(
 ): Promise<ProductPageAcquisitionResult> {
 
   const cachedHtml =
-  getCachedHtml(
-    requestedUrl
-  );
+  options.forceFresh
+    ? null
+    : getCachedHtml(requestedUrl);
 
 if (cachedHtml) {
 
@@ -74,45 +82,113 @@ if (cachedHtml) {
   };
 
 }
+
+
+    const directStartedAt = Date.now();
+
   const directResult =
     await acquireProductPageDirect(requestedUrl);
 
- if (
-  directResult.status === "SUCCESS"
-) {
+  console.log(
+    `[ACQUISITION TIMING] Direct HTTP | ${Math.round(
+      (Date.now() - directStartedAt) / 1000
+    )}s | Status: ${directResult.status} | HTTP: ${directResult.httpStatus}`
+  );
 
-  if (directResult.html) {
+  if (options.monitoringSelectiveEscalation === true) {
+    if (directResult.status === "SUCCESS") {
+      if (!directResult.html) {
+        return directResult;
+      }
 
-    const validation =
-      validateProductPage(
-        directResult.html
-      );
+      const validation =
+        validateProductPage(directResult.html);
 
-    if (!validation.valid) {
+      if (validation.valid) {
+        cacheHtml(requestedUrl, directResult.html);
+        return directResult;
+      }
 
+      const requiresBrightData =
+        validation.reason === "Access Denied" ||
+        validation.reason === "Security Challenge" ||
+        validation.reason === "Akamai Challenge";
+
+      if (!requiresBrightData) {
+        return {
+          ...directResult,
+          status: "FAILED",
+          error: validation.reason ?? "Invalid product page.",
+        };
+      }
     } else {
+      const status = directResult.httpStatus;
 
-      cacheHtml(
-        requestedUrl,
-        directResult.html
-      );
+      const requiresBrightData =
+        status === 403 ||
+        status === 429 ||
+        (status !== null && status >= 500 && status <= 599);
 
-      return directResult;
-
+      if (!requiresBrightData) {
+        return directResult;
+      }
     }
 
-  } else {
+      } else {
+    if (directResult.status === "SUCCESS") {
+      if (directResult.html) {
+        const validation =
+          validateProductPage(directResult.html);
 
-    return directResult;
-
+        if (!validation.valid) {
+          // Continue to escalation for an invalid product page.
+        } else {
+          cacheHtml(requestedUrl, directResult.html);
+          return directResult;
+        }
+      } else {
+        return directResult;
+      }
+    } else {
+      return directResult;
+    }
   }
 
-}
+    const webUnlockerStartedAt = Date.now();
+
+  const webUnlockerResult =
+    await acquireProductPageWebUnlocker(requestedUrl);
+
+  console.log(
+    `[ACQUISITION TIMING] Web Unlocker | ${Math.round(
+      (Date.now() - webUnlockerStartedAt) / 1000
+    )}s | Status: ${webUnlockerResult.status} | HTTP: ${webUnlockerResult.httpStatus} | Error: ${webUnlockerResult.error}`
+  );
+
+  if (
+    webUnlockerResult.status === "SUCCESS" &&
+    webUnlockerResult.html
+  ) {
+    cacheHtml(
+      requestedUrl,
+      webUnlockerResult.html
+    );
+
+    return webUnlockerResult;
+  }
+
+    const brightDataStartedAt = Date.now();
 
   const brightDataResult =
-  await acquireProductPageBrightData(
-    requestedUrl,
-    options
+    await acquireProductPageBrightData(
+      requestedUrl,
+      options
+    );
+
+  console.log(
+    `[ACQUISITION TIMING] Bright Data | ${Math.round(
+      (Date.now() - brightDataStartedAt) / 1000
+    )}s | Status: ${brightDataResult.status}`
   );
 
 if (
@@ -147,11 +223,23 @@ if (
 
 }
 
+if (options.allowBrowserFallback === false) {
+  return brightDataResult;
+}
+
+const browserStartedAt = Date.now();
+
 const browserResult =
   await acquireProductPageBrowser(
     requestedUrl,
     options
   );
+
+console.log(
+  `[ACQUISITION TIMING] Browser fallback | ${Math.round(
+    (Date.now() - browserStartedAt) / 1000
+  )}s | Status: ${browserResult.status}`
+);
 
 if (
   browserResult.status === "SUCCESS"

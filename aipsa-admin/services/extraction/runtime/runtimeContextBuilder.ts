@@ -6,6 +6,43 @@ import {
   RuntimeContext,
 } from "./runtimeContext";
 
+function collectJsonLdNodes(
+  node: unknown,
+  documents: unknown[],
+): void {
+  if (Array.isArray(node)) {
+    node.forEach(item =>
+      collectJsonLdNodes(item, documents)
+    );
+    return;
+  }
+
+  if (!node || typeof node !== "object") {
+    return;
+  }
+
+  const item =
+    node as Record<string, unknown>;
+
+  // Preserve the parent document.
+  documents.push(item);
+
+  // Expose graph and included nodes individually.
+  if (item["@graph"]) {
+    collectJsonLdNodes(
+      item["@graph"],
+      documents
+    );
+  }
+
+  if (item["@included"]) {
+    collectJsonLdNodes(
+      item["@included"],
+      documents
+    );
+  }
+}
+
 export class RuntimeContextBuilder {
 
   build(
@@ -32,8 +69,12 @@ export class RuntimeContextBuilder {
             return;
           }
 
-          jsonLdDocuments.push(
-            JSON.parse(text)
+          const parsed =
+            JSON.parse(text);
+
+          collectJsonLdNodes(
+            parsed,
+            jsonLdDocuments
           );
 
         } catch {
@@ -77,15 +118,10 @@ export class RuntimeContextBuilder {
     );
 
     return {
-
       html,
-
       jsonLdDocuments,
-
       metaTags,
-
       dom,
-
     };
 
   }

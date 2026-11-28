@@ -2,6 +2,7 @@ export type ProductPageAcquisitionMethod =
   | "DIRECT_HTTP"
   | "BROWSER"
   | "BRIGHT_DATA"
+  | "WEB_UNLOCKER"
   | "CONTROLLED_SAMPLE";
 
 export type ProductPageAcquisitionStatus =
