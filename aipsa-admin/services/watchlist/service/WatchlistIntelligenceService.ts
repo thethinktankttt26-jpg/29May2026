@@ -1,3 +1,4 @@
+
 import { randomUUID } from "crypto";
 
 import { Watch } from "../domain/Watch";
@@ -21,10 +22,25 @@ export class WatchlistIntelligenceService {
       productIdentityId
     );
 
-    if (existing) {
+    if (existing?.active) {
       return {
         watch: existing,
         alreadyWatching: true,
+      };
+    }
+
+    if (existing && !existing.active) {
+      const watch = await this.repository.reactivate(
+        userId,
+        productIdentityId,
+        selectedSize,
+        selectedColour,
+        targetPrice
+      );
+
+      return {
+        watch,
+        alreadyWatching: false,
       };
     }
 

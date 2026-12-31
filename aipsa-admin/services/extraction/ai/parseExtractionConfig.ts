@@ -8,8 +8,28 @@ export function parseExtractionConfig(
 
   try {
 
+    const trimmed =
+      response.trim();
+
+    const jsonStart =
+      trimmed.indexOf("{");
+
+    const jsonEnd =
+      trimmed.lastIndexOf("}");
+
+    if (
+      jsonStart === -1 ||
+      jsonEnd === -1 ||
+      jsonEnd <= jsonStart
+    ) {
+      throw new Error();
+    }
+
     return JSON.parse(
-      response,
+      trimmed.slice(
+        jsonStart,
+        jsonEnd + 1
+      )
     ) as ExtractionConfigV1;
 
   } catch {

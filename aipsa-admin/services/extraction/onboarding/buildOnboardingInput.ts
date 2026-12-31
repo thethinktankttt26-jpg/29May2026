@@ -47,12 +47,24 @@ export async function buildOnboardingInput(
     }
   );
 
-  const reducedHtml =
-    reduction.pages
-      .map(
-        page => page.reducedHtml
-      )
-      .join("\n\n");
+  const MAX_REDUCED_HTML_LENGTH = 1_000_000;
+
+let reducedHtml = "";
+
+for (const page of reduction.pages) {
+
+  if (
+    reducedHtml.length +
+      page.reducedHtml.length >
+    MAX_REDUCED_HTML_LENGTH
+  ) {
+    break;
+  }
+
+  reducedHtml +=
+    (reducedHtml ? "\n\n" : "") +
+    page.reducedHtml;
+}
 
   return {
 

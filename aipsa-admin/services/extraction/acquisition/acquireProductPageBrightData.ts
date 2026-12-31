@@ -1,6 +1,5 @@
-import {
-  getBrowser,
-} from "./BrightDataBrowser";
+
+import type { Page } from "playwright";
 
 import {
   ProductPageAcquisitionResult,
@@ -20,12 +19,16 @@ const sessionManager =
 
 async function acquireProductPageBrightDataInternal(
   requestedUrl: string,
-  options: { monitoringResourceBlocking?: boolean } = {},
+  options: {
+    monitoringResourceBlocking?: boolean;
+    brightDataCaptchaDiagnostic?: boolean;
+  } = {},
 ): Promise<ProductPageAcquisitionResult> {
 
   const acquiredAt =
     new Date().toISOString();
 
+  let page: Page | null = null;
 
   try {
 
@@ -35,39 +38,47 @@ async function acquireProductPageBrightDataInternal(
     if (!browserEndpoint) {
 
       return {
-
         requestedUrl,
-
         finalUrl: null,
-
         html: null,
-
         method: "BROWSER",
-
         status: "FAILED",
-
         httpStatus: null,
-
         contentType: null,
-
         acquiredAt,
-
-        error:
-          "BRIGHTDATA_BROWSER_WSS is not configured.",
-
+        error: "BRIGHTDATA_BROWSER_WSS is not configured.",
       };
 
     }
 
+    const contextStartedAt = Date.now();
 
     const context =
-  await sessionManager.getContext();
+      await sessionManager.getContext(requestedUrl);
 
-    const page =
+    console.log(
+      `[BRIGHT DATA TIMING] Browser connection + context | ${Math.round(
+        (Date.now() - contextStartedAt) / 1000
+      )}s`
+    );
+
+    const newPageStartedAt = Date.now();
+
+    const activePage =
       await context.newPage();
 
+    page = activePage;
+
+    console.log(
+      `[BRIGHT DATA TIMING] New page | ${Math.round(
+        (Date.now() - newPageStartedAt) / 1000
+      )}s`
+    );
+
     if (options.monitoringResourceBlocking) {
-      await page.route("**/*", async (route) => {
+
+      await activePage.route("**/*", async (route) => {
+
         const request = route.request();
         const resourceType = request.resourceType();
         const url = request.url().toLowerCase();
@@ -88,11 +99,18 @@ async function acquireProductPageBrightDataInternal(
         }
 
         await route.continue();
+
       });
+
     }
 
-    const response =
-      await page.goto(
+    const navigationStartedAt = Date.now();
+
+    let response;
+
+    try {
+
+      response = await activePage.goto(
         requestedUrl,
         {
           waitUntil: "domcontentloaded",
@@ -100,14 +118,64 @@ async function acquireProductPageBrightDataInternal(
         }
       );
 
+    } finally {
+
+      console.log(
+        `[BRIGHT DATA TIMING] Page navigation | ${Math.round(
+          (Date.now() - navigationStartedAt) / 1000
+        )}s`
+      );
+
+    }
+
     if (!response) {
 
+      return {
+        requestedUrl,
+        finalUrl: activePage.url(),
+        html: null,
+        method: "BRIGHT_DATA",
+        status: "FAILED",
+        httpStatus: null,
+        contentType: null,
+        acquiredAt,
+        error: "Bright Data returned no response.",
+      };
+
+    }
+
+    const httpStatus =
+      response.status();
+
+    if (
+      httpStatus < 200 ||
+      httpStatus >= 300
+    ) {
+
+      const headers = response.headers();
+
+const errorBody = await activePage
+  .locator("body")
+  .innerText({ timeout: 3000 })
+  .catch(() => "");
+
+console.log("BRIGHT DATA HTTP ERROR DETAILS:", {
+  status: httpStatus,
+  finalUrl: activePage.url(),
+  server: headers["server"] ?? null,
+  via: headers["via"] ?? null,
+  location: headers["location"] ?? null,
+  contentType: headers["content-type"] ?? null,
+  cfRay: headers["cf-ray"] ?? null,
+  bodyPreview: errorBody.slice(0, 800),
+});
 
       return {
 
         requestedUrl,
 
-        finalUrl: page.url(),
+        finalUrl:
+          activePage.url(),
 
         html: null,
 
@@ -115,109 +183,149 @@ async function acquireProductPageBrightDataInternal(
 
         status: "FAILED",
 
-        httpStatus: null,
+        httpStatus,
 
-        contentType: null,
+        contentType:
+          response.headers()["content-type"] ??
+          null,
 
         acquiredAt,
 
         error:
-          "Bright Data returned no response.",
+          `Bright Data request failed with status ${httpStatus}.`,
 
       };
 
     }
 
-const httpStatus =
-  response.status();
 
-if (
-  httpStatus < 200 ||
-  httpStatus >= 300
-) {
+    // TEMPORARY: Opt-in Bright Data CAPTCHA diagnostic
+    if (
+      options.brightDataCaptchaDiagnostic === true &&
+      new URL(requestedUrl).hostname === "www.next.co.uk"
+    ) {
+      const cdpSession =
+        await activePage.context().newCDPSession(activePage);
 
-  return {
+      try {
+        const sendBrightDataCommand =
+  cdpSession.send.bind(cdpSession) as unknown as (
+    method: string,
+    params?: Record<string, unknown>,
+  ) => Promise<unknown>;
 
-    requestedUrl,
+        console.log("BRIGHT DATA CAPTCHA: Starting manual diagnostic");
 
-    finalUrl:
-      page.url(),
+        const rawResult = await sendBrightDataCommand(
+          "Captcha.solve",
+          { detectTimeout: 30000 },
+        );
 
-    html: null,
+        const response =
+          typeof rawResult === "object" && rawResult !== null
+            ? rawResult as Record<string, unknown>
+            : {};
 
-    method: "BRIGHT_DATA",
+        const nested =
+          typeof response.result === "object" &&
+          response.result !== null
+            ? response.result as Record<string, unknown>
+            : response;
 
-    status: "FAILED",
+        console.log("BRIGHT DATA CAPTCHA SOLVE RESULT:", {
+          status: nested.status ?? null,
+          errorMessage: nested.errorMessage ?? null,
+        });
+      } catch (error) {
+        console.error(
+          "BRIGHT DATA CAPTCHA DIAGNOSTIC ERROR:",
+          error instanceof Error ? error.message : String(error),
+        );
+      } finally {
+        await cdpSession.detach();
+      }
+    }
 
-    httpStatus,
 
-    contentType:
-      response.headers()["content-type"] ??
-      null,
+    const htmlStartedAt = Date.now();
 
-    acquiredAt,
+    let html: string;
 
-    error:
-      `Bright Data request failed with status ${httpStatus}.`,
+    try {
 
-  };
+      html = await activePage.content();
 
-}
+    } finally {
 
-    const html =
-  await page.content();
+      console.log(
+        `[BRIGHT DATA TIMING] HTML retrieval | ${Math.round(
+          (Date.now() - htmlStartedAt) / 1000
+        )}s`
+      );
 
-  const validation =
-  validateProductPage(
-    html
-  );
+    }
 
-if (!validation.valid) {
+    const validation =
+      validateProductPage(html);
 
-  await sessionManager.reset();
+    if (!validation.valid) {
 
-  return {
+      console.log("BRIGHT DATA VALIDATION DIAGNOSTIC:", {
+  reason: validation.reason,
+  title: html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? null,
+  challengeMarker: [
+    "sec-if-cpt-container",
+    "/u3me-",
+    "bm-verify",
+    "/interstitial/",
+    "triggerinterstitialchallenge",
+  ].filter(marker => html.toLowerCase().includes(marker)),
+  htmlPreview: html.slice(0, 1500),
+});
 
-    requestedUrl,
+      await sessionManager.reset();
 
-    finalUrl:
-      page.url(),
+      return {
 
-    html,
+        requestedUrl,
 
-    method: "BROWSER",
+        finalUrl:
+          activePage.url(),
 
-    status: "FAILED",
+        html,
 
-    httpStatus:
-      response.status(),
+        method: "BROWSER",
 
-    contentType:
-      response.headers()["content-type"] ??
-      null,
+        status: "FAILED",
 
-    acquiredAt,
+        httpStatus:
+          response.status(),
 
-    error:
-      validation.reason,
+        contentType:
+          response.headers()["content-type"] ??
+          null,
 
-  };
+        acquiredAt,
 
-}
+        error:
+          validation.reason,
+
+      };
+
+    }
 
     return {
 
       requestedUrl,
 
       finalUrl:
-        page.url(),
+        activePage.url(),
 
       html,
 
       method: "BRIGHT_DATA",
 
-      status:
-        "SUCCESS",
+      status: "SUCCESS",
 
       httpStatus:
         response.status(),
@@ -234,7 +342,6 @@ if (!validation.valid) {
 
   } catch (error) {
 
-    
     return {
 
       requestedUrl,
@@ -260,43 +367,93 @@ if (!validation.valid) {
 
     };
 
+  } finally {
+
+    if (page && !page.isClosed()) {
+
+      try {
+
+        await page.close();
+
+      } catch (closeError) {
+
+        console.warn(
+          "BRIGHT DATA: Failed to close page:",
+          closeError
+        );
+
+      }
+
+    }
+
   }
 
 }
+
 
 export async function acquireProductPageBrightData(
   requestedUrl: string,
   options: { monitoringResourceBlocking?: boolean } = {},
 ): Promise<ProductPageAcquisitionResult> {
 
-const firstAttempt =
-  await acquireProductPageBrightDataInternal(
-    requestedUrl,
-    options
-  );
+  console.log("BRIGHT DATA: Attempt 1:", requestedUrl);
 
-if (
-  firstAttempt.status === "SUCCESS"
-) {
+  const firstAttempt =
+    await acquireProductPageBrightDataInternal(requestedUrl, options);
 
-  return firstAttempt;
-}
+  if (firstAttempt.status === "SUCCESS") {
+    console.log("BRIGHT DATA: Attempt 1 succeeded");
+    return firstAttempt;
+  }
 
-if (
-  firstAttempt.error === "Access Denied" ||
-  firstAttempt.error === "Security Challenge" ||
-  firstAttempt.error === "Akamai Challenge" ||
-  firstAttempt.error === "Missing HTML Title"
-) {
+  if (firstAttempt.httpStatus === 403) {
+    console.log("BRIGHT DATA: HTTP 403. Retry skipped.");
+    return firstAttempt;
+  }
 
-  return firstAttempt;
-}
+  if (
+    firstAttempt.error === "Access Denied" ||
+    firstAttempt.error === "Security Challenge" ||
+    firstAttempt.error === "Akamai Challenge" ||
+    firstAttempt.error === "Missing HTML Title"
+  ) {
+    console.log("BRIGHT DATA: Challenge detected. Retry skipped.");
+    return firstAttempt;
+  }
 
-await sessionManager.reset();
+  const isProxyPeerError =
+    /no_peer|no_peers|no_free_workers|proxy_timeout/i.test(
+      firstAttempt.error ?? ""
+    );
 
-return acquireProductPageBrightDataInternal(
-  requestedUrl,
-  options
-);
+  console.log("BRIGHT DATA: Resetting session before retry");
 
+  try {
+    await sessionManager.reset();
+  } catch (error) {
+    console.error("BRIGHT DATA: Reset failed:", error);
+  }
+
+  if (isProxyPeerError) {
+    console.log("BRIGHT DATA: Waiting 5 seconds before retry");
+    await new Promise<void>((resolve) => setTimeout(resolve, 5000));
+  }
+
+  console.log("BRIGHT DATA: Attempt 2:", requestedUrl);
+
+  const secondAttempt =
+    await acquireProductPageBrightDataInternal(requestedUrl, options);
+
+  if (secondAttempt.status === "SUCCESS") {
+    console.log("BRIGHT DATA: Attempt 2 succeeded");
+  } else {
+    console.error(
+      "BRIGHT DATA: Attempt 2 failed:",
+      secondAttempt.error,
+      "HTTP:",
+      secondAttempt.httpStatus
+    );
+  }
+
+  return secondAttempt;
 }

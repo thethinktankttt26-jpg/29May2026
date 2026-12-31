@@ -16,10 +16,12 @@ export class ProductWatchlistOrchestrator {
     const product = request.extractionResult.product;
 
     const identity = await this.identityService.resolve({
-      retailerId: request.retailerId,
-      productName: product.productName ?? "",
-      brand: product.brand ?? "",
-    });
+  retailerId: request.retailerId,
+  productName: product.productName ?? "",
+  brand: product.brand ?? "",
+  category: request.extractionResult.category,
+  productUrl: request.extractionResult.productUrl,
+});
 
     const decision = await this.watchlistService.resolve(
       request.userId,

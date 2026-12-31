@@ -4,6 +4,38 @@ import {
   ProductPageAcquisitionResult,
 } from "./acquisitionTypes";
 
+
+function detectInterstitialPage(
+  title: string,
+  bodyText: string,
+  html: string,
+): string | null {
+  const content = `${title}\n${bodyText}\n${html}`.toLowerCase();
+
+  const protectionPatterns = [
+    /powered and protected by privacy/,
+    /access denied/,
+    /you don't have permission to access/,
+    /verify you are human/,
+    /checking your browser/,
+    /security verification/,
+    /captcha/,
+    /unusual traffic/,
+    /request blocked/,
+  ];
+
+  if (protectionPatterns.some((pattern) => pattern.test(content))) {
+    return "Browser returned a protection or access-denied page.";
+  }
+
+  if (!title.trim() && bodyText.trim().length < 100) {
+    return "Browser returned an empty or incomplete page.";
+  }
+
+  return null;
+}
+
+
 export async function acquireProductPageBrowser(
   requestedUrl: string,
   options: { monitoringResourceBlocking?: boolean } = {},
@@ -97,19 +129,54 @@ const page =
       };
     }
 
-    const html = await page.content();
+  const html = await page.content();
 
-    return {
-      requestedUrl,
-      finalUrl: page.url() || requestedUrl,
-      html,
-      method: "BROWSER",
-      status: "SUCCESS",
-      httpStatus,
-      contentType,
-      acquiredAt,
-      error: null,
-    };
+const title = await page.title().catch(() => "");
+const bodyText = await page
+  .locator("body")
+  .innerText()
+  .catch(() => "");
+
+console.log("BROWSER FALLBACK DIAGNOSTIC:", {
+  httpStatus,
+  finalUrl: page.url(),
+  title,
+  htmlLength: html.length,
+  bodyPreview: bodyText.slice(0, 500),
+});
+
+const interstitialError = detectInterstitialPage(
+  title,
+  bodyText,
+  html,
+);
+
+if (interstitialError) {
+  return {
+    requestedUrl,
+    finalUrl: page.url() || requestedUrl,
+    html: null,
+    method: "BROWSER",
+    status: "FAILED",
+    httpStatus,
+    contentType,
+    acquiredAt,
+    error: interstitialError,
+  };
+}
+
+return {
+  requestedUrl,
+  finalUrl: page.url() || requestedUrl,
+  html,
+  method: "BROWSER",
+  status: "SUCCESS",
+  httpStatus,
+  contentType,
+  acquiredAt,
+  error: null,
+};
+
   } catch (error) {
     return {
       requestedUrl,

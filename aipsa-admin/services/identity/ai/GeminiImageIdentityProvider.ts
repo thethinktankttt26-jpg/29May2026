@@ -171,15 +171,22 @@ For product:
   retailer product search
 - describe the strongest visible identifying characteristics, including
   where visible:
-  - product type
-  - colour
-  - apparent material or finish only when visually evident
-  - silhouette or style
-  - closures
-  - pockets
-  - collar or neckline
-  - sleeves
+  - product type and whether it appears to be adult, children's or baby clothing
+  - colour and colour pattern
+  - apparent material, fabric texture or finish
+  - silhouette, fit and style
+  - neckline, collar and fastening details
+  - sleeve length, shape and distinctive sleeve details
+  - pockets, seams, panels and construction details
+  - prints, graphics, embroidery and distinctive patterns
+  - trims, ribbing, buttons, zips and other visible features
   - visible logos or branding
+
+- prioritise distinctive characteristics that help distinguish the
+  product from similar items in the retailer's catalogue
+- include multiple useful characteristics when clearly visible
+- do not pad the description with generic observations
+- do not infer age group, material or construction when not visually supported
 - use the combination of characteristics that best distinguishes this
   product from similar products
 - do NOT invent a catalogue name, product ID, collection name,

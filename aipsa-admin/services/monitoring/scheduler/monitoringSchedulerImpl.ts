@@ -1,3 +1,4 @@
+
 import { MonitoringRepository } from "../repository/monitoringRepository";
 import { MonitoringScheduler } from "./monitoringScheduler";
 import { MonitoringOrchestrator } from "../orchestration/monitoringOrchestrator";
@@ -10,37 +11,90 @@ export class MonitoringSchedulerImpl
     private readonly orchestrator: MonitoringOrchestrator,
   ) {}
 
-  async run(): Promise<void> {
+  async run(limit?: number, suppressAlerts = false) {
+
+    const runStartedAt = Date.now();
 
     const requests =
-      await this.repository.loadProductsForMonitoring();
+      await this.repository.loadProductsForMonitoring(limit);
+
+    const result = {
+      total: requests.length,
+      succeeded: 0,
+      failed: 0,
+      failures: [] as {
+        productId: string;
+        watchlistId: string;
+        error: string;
+      }[],
+    };
+
+    console.log(
+      `[MONITORING TIMING] Run started: ${requests.length} products`
+    );
 
     for (const request of requests) {
 
-      try {
+      const productStartedAt = Date.now();
 
-        await this.orchestrator.execute(request);
+      console.log(
+        `[MONITORING TIMING] Product started: ${request.productId}`
+      );
+
+      try {
+        if (
+          !request.category ||
+          !request.category.trim()
+        ) {
+          throw new Error("Product category is missing");
+        }
+
+        await this.orchestrator.execute({
+          ...request,
+          suppressAlerts,
+        });
+
+        result.succeeded++;
 
       } catch (error) {
 
-        /**
-         * Phase 10
-         *
-         * Continue monitoring remaining products.
-         *
-         * Logging and retry policies will be added in
-         * a later phase.
-         */
+        result.failed++;
+
+        const message =
+          error instanceof Error
+            ? error.message
+            : String(error);
+
+        result.failures.push({
+          productId: request.productId,
+          watchlistId: request.watchlistId,
+          error: message,
+        });
 
         console.error(
-          `Monitoring failed for product ${request.productId}`,
-          error,
+          `Monitoring failed for product ${request.productId}:`,
+          message,
+        );
+
+      } finally {
+
+        const durationSeconds =
+          ((Date.now() - productStartedAt) / 1000).toFixed(2);
+
+        console.log(
+          `[MONITORING TIMING] Product finished: ${request.productId} | Duration: ${durationSeconds}s`
         );
 
       }
-
     }
 
-  }
+    const totalDurationSeconds =
+      ((Date.now() - runStartedAt) / 1000).toFixed(2);
 
+    console.log(
+      `[MONITORING TIMING] Run completed | Total: ${totalDurationSeconds}s | Succeeded: ${result.succeeded} | Failed: ${result.failed}`
+    );
+
+    return result;
+  }
 }

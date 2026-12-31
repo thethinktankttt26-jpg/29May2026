@@ -1,0 +1,9 @@
+
+> aipsa-admin@0.1.0 start
+> next start
+
+▲ Next.js 16.2.9
+- Local:         http://localhost:3001
+- Network:       http://192.168.1.72:3001
+✓ Ready in 302ms
+◇ injected env (0) from .env.local // tip: ⌘ override existing { override: true }

@@ -7,4 +7,5 @@ export interface MonitoringRequest {
   userId: string;
   selectedSize: string | null;
   targetPrice: string | null;
+  suppressAlerts?: boolean;
 }

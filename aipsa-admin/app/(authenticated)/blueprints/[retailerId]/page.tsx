@@ -234,7 +234,7 @@ if (category) {
 
 }
 
-if (category) {
+if (category && result.blueprint.status === "UNDER_REVIEW") {
 
   const validationResponse =
     await fetch(

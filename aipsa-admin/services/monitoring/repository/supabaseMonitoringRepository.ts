@@ -17,7 +17,11 @@ interface WatchRow {
     retailer_id: string;
     product_url: string;
     category: string;
-  }[];
+  } | {
+    retailer_id: string;
+    product_url: string;
+    category: string;
+  }[] | null;
 }
 
 interface SnapshotRow {
@@ -26,7 +30,7 @@ interface SnapshotRow {
   in_stock: boolean;
   available_sizes: string[] | null;
   unavailable: boolean;
-  extracted_at: string;
+  captured_at: string;
 }
 
 interface FastLineStateRow {
@@ -39,47 +43,61 @@ interface FastLineStateRow {
 export class SupabaseMonitoringRepository
   implements MonitoringRepository {
 
-  async loadProductsForMonitoring(): Promise<MonitoringRequest[]> {
+async loadProductsForMonitoring(
+  limit?: number
+): Promise<MonitoringRequest[]> {
 
-    const { data, error } = await supabase
-      .from("watches")
-      .select(`
-        id,
-        user_id,
-        product_identity_id,
-        selected_size,
-        target_price,
-        product_identities (
-          retailer_id,
-          product_url,
-          category
-        )
-      `)
-      .eq("active", true);
+let query = supabase
+  .from("watches")
+  .select(`
+    id,
+    user_id,
+    product_identity_id,
+    selected_size,
+    target_price,
+    product_identities (
+      retailer_id,
+      product_url,
+      category
+    )
+  `)
+  .eq("active", true);
 
-    if (error) {
-      throw error;
+if (limit !== undefined) {
+  query = query.limit(limit);
+}
+
+const { data, error } = await query;
+
+  if (error) {
+    throw error;
+  }
+
+  const rows = (data ?? []) as WatchRow[];
+
+  return rows.flatMap(row => {
+
+    const product = Array.isArray(row.product_identities)
+      ? row.product_identities[0]
+      : row.product_identities;
+
+    if (!product) {
+      return [];
     }
 
-    return (data as WatchRow[])
-      .filter(row => row.product_identities.length > 0)
-      .map(row => {
+    return [{
+      productId: row.product_identity_id,
+      productUrl: product.product_url,
+      retailerId: product.retailer_id,
+      category: product.category,
+      watchlistId: row.id,
+      userId: row.user_id,
+      selectedSize: row.selected_size,
+      targetPrice: row.target_price,
+    }];
 
-        const product = row.product_identities[0];
-
-        return {
-          productId: row.product_identity_id,
-          productUrl: product.product_url,
-          retailerId: product.retailer_id,
-          category: product.category,
-          watchlistId: row.id,
-          userId: row.user_id,
-          selectedSize: row.selected_size,
-          targetPrice: row.target_price,
-        };
-
-      });
-  }
+  });
+}
 
   async loadLatestSnapshot(
     productId: string,
@@ -93,10 +111,10 @@ export class SupabaseMonitoringRepository
         in_stock,
         available_sizes,
         unavailable,
-        extracted_at
+        captured_at
       `)
       .eq("product_identity_id", productId)
-      .order("extracted_at", { ascending: false })
+      .order("captured_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
@@ -116,7 +134,7 @@ export class SupabaseMonitoringRepository
       inStock: row.in_stock,
       availableSizes: row.available_sizes ?? [],
       unavailable: row.unavailable,
-      extractedAt: new Date(row.extracted_at),
+      extractedAt: new Date(row.captured_at),
     };
   }
 
@@ -134,7 +152,7 @@ export class SupabaseMonitoringRepository
         in_stock: snapshot.inStock,
         available_sizes: snapshot.availableSizes,
         unavailable: snapshot.unavailable,
-        extracted_at: snapshot.extractedAt.toISOString(),
+        captured_at: snapshot.extractedAt.toISOString(),
       });
 
     if (error) {

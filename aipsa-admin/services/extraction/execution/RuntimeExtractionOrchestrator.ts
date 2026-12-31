@@ -11,6 +11,7 @@ import { RuntimeExecutor } from "@/services/extraction/runtime/runtimeExecutor";
 
 import { RuntimeProductValidationService } from "./RuntimeProductValidationService";
 import { RuntimeExtractionResult } from "./RuntimeExtractionResult";
+import { ProductPageAcquisitionResult } from "@/services/extraction/acquisition/acquisitionTypes";
 
 export class RuntimeExtractionOrchestrator {
 
@@ -30,7 +31,9 @@ private readonly validator =
   new RuntimeProductValidationService();
 
   async execute(
-  request: RuntimeExtractionRequest
+  request: RuntimeExtractionRequest,
+  resolvedRetailerId?: string,
+  preAcquiredPage?: ProductPageAcquisitionResult
 ): Promise<RuntimeExtractionResult>
   {
 
@@ -41,9 +44,8 @@ private readonly validator =
      */
 
     const retailerId =
-      await this.retailerResolver.resolve(
-        request
-      );
+  resolvedRetailerId ??
+  await this.retailerResolver.resolve(request);
 
     /*
      * Temporary.
@@ -76,9 +78,13 @@ private readonly validator =
      */
 
     const page =
-      await acquireProductPage(
-        request.productUrl
-      );
+  preAcquiredPage ??
+  await acquireProductPage(
+    request.productUrl,
+    {
+      forceFresh: true,
+    }
+  );
 
     if (
       page.status !== "SUCCESS" ||
@@ -140,6 +146,8 @@ if (!validation.valid) {
   retailerId,
 
   productUrl: request.productUrl,
+
+  category: request.category,
 
   extractedAt: new Date(),
 

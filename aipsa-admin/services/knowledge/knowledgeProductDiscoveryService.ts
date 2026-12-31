@@ -38,19 +38,26 @@ export class KnowledgeProductDiscoveryService {
       );
 
       const page =
-        await acquireProductPage(
-          item.representativeUrl,
-        );
+  await acquireProductPage(
+    item.representativeUrl,
+    {
+      monitoringSelectiveEscalation: true,
+    },
+  );
 
       if (
         page.status !== "SUCCESS" ||
         !page.html
       ) {
 
-        console.log(
-          "FAILED:",
-          item.representativeUrl,
-        );
+       console.log(
+  "FAILED:",
+  item.representativeUrl,
+  "ERROR:",
+  page.error,
+  "HTTP:",
+  page.httpStatus,
+);
 
         continue;
 

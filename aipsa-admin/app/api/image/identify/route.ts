@@ -205,12 +205,13 @@ console.log(
 );
     
       const productMatch =
-        await productUrlProvider.findProductUrl(
-          identity.product,
-          retailer.retailer_name,
-          identity.brand,
-          identity.category,
-        );
+  await productUrlProvider.findProductUrl(
+    identity.product,
+    retailer.retailer_name,
+    retailer.base_url,
+    identity.brand,
+    identity.category,
+  );
 
     console.log(
   "CAMERA TIMING: CATALOGUE SEARCH END",

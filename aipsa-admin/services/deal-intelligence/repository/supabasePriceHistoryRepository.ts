@@ -14,10 +14,10 @@ export class SupabasePriceHistoryRepository
       await supabase
         .from("price_history")
         .insert({
-          product_id: entry.productId,
+          product_identity_id: entry.productId,
           price: entry.price,
           currency: entry.currency,
-          captured_at: entry.capturedAt.toISOString(),
+          recorded_at: entry.capturedAt.toISOString(),
         });
 
     if (error) {
@@ -34,9 +34,9 @@ export class SupabasePriceHistoryRepository
       await supabase
         .from("price_history")
         .select("*")
-        .eq("product_id", productId)
+        .eq("product_identity_id", productId)
         .order(
-          "captured_at",
+          "recorded_at",
           {
             ascending: true,
           },
@@ -48,10 +48,10 @@ export class SupabasePriceHistoryRepository
 
     return (data ?? []).map(
       (row) => ({
-        productId: row.product_id,
+        productId: row.product_identity_id,
         price: row.price,
         currency: row.currency,
-        capturedAt: new Date(row.captured_at),
+        capturedAt: new Date(row.recorded_at),
       }),
     );
 

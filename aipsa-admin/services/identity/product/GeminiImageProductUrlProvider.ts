@@ -36,6 +36,9 @@ export class GeminiImageProductUrlProvider {
     retailer:
       string,
 
+      retailerBaseUrl:
+      string,
+
     brand:
       string | null,
 
@@ -47,9 +50,9 @@ export class GeminiImageProductUrlProvider {
   > {
 
     const retailerHost =
-      this.getRetailerHost(
-        retailer,
-      );
+  this.getRetailerHost(
+    retailerBaseUrl,
+  );
 
     if (!retailerHost) {
 
@@ -94,8 +97,21 @@ photographed item.
 Approved retailer:
 ${retailer}
 
+Official retailer base URL:
+${retailerBaseUrl}
+
 Official retailer hostname:
 ${retailerHost}
+
+IMPORTANT REGIONAL MARKET RULE:
+
+Search only the regional storefront specified by the official
+retailer base URL.
+
+The returned product URL must belong to that same regional market.
+
+Do not return US, EU or other regional storefront URLs when the
+approved retailer base URL specifies the UK market.
 
 Brand:
 ${brand ?? "unknown"}
@@ -605,27 +621,27 @@ Official Product URL:
   }
 
 
-  private getRetailerHost(
-    retailer:
-      string,
+   private getRetailerHost(
+    baseUrl: string,
   ): string | null {
 
-    const value =
-      retailer
-        .trim()
+    try {
+
+      const url = new URL(baseUrl.trim());
+
+      if (url.protocol !== "https:") {
+        return null;
+      }
+
+      return url.hostname
+        .replace(/^www\./, "")
         .toLowerCase();
 
+    } catch {
 
-    if (
-      value.includes("next")
-    ) {
-
-      return "next.co.uk";
+      return null;
 
     }
-
-
-    return null;
 
   }
 

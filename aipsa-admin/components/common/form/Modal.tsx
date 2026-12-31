@@ -27,7 +27,7 @@ export default function Modal({
         position: "fixed",
         inset: 0,
         background: "rgba(0,0,0,0.45)",
-
+        
         display: "flex",
 
         alignItems: "center",
@@ -44,6 +44,7 @@ export default function Modal({
     maxHeight: "90vh",
     overflowY: "auto",
     background: "white",
+    color: "#171717",
     padding: 35,
     borderRadius: 12,
   }}

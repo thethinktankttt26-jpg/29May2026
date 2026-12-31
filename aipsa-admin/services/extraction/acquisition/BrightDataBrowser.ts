@@ -4,14 +4,18 @@ let browser: Browser | null = null;
 
 export async function getBrowser(): Promise<Browser> {
 
-  if (browser) {
-
+if (browser && browser.isConnected()) {
   console.log(
     "BRIGHT DATA: Reusing existing browser"
   );
-
   return browser;
+}
 
+if (browser && !browser.isConnected()) {
+  console.log(
+    "BRIGHT DATA: Existing browser connection is closed. Creating a new connection."
+  );
+  browser = null;
 }
 
   const browserEndpoint =
@@ -29,10 +33,20 @@ export async function getBrowser(): Promise<Browser> {
   "BRIGHT DATA: Creating NEW browser connection"
 );
 
-  browser =
-    await chromium.connectOverCDP(
-      browserEndpoint
+    const connectionStartedAt = Date.now();
+
+  try {
+    browser =
+      await chromium.connectOverCDP(
+        browserEndpoint
+      );
+  } finally {
+    console.log(
+      `[BRIGHT DATA TIMING] connectOverCDP | ${Math.round(
+        (Date.now() - connectionStartedAt) / 1000
+      )}s`
     );
+  }
 
     console.log(
   "BRIGHT DATA: Browser connection established"

@@ -6,6 +6,8 @@ export interface RuntimeExtractionResult {
 
   productUrl: string;
 
+  category: string;
+  
   extractedAt: Date;
 
   product: RuntimeProduct;

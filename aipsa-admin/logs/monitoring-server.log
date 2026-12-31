@@ -1,0 +1,170 @@
+
+> aipsa-admin@0.1.0 dev
+> next dev
+
+▲ Next.js 16.2.9 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.1.73:3000
+- Environments: .env.local
+✓ Ready in 1583ms
+
+○ Compiling / ...
+ GET / 307 in 6.1s (next.js: 5.5s, application-code: 633ms)
+◇ injected env (0) from .env.local // tip: ⌁ auth for agents [www.vestauth.com]
+[MONITORING TIMING] Run started: 14 products
+[MONITORING TIMING] Product started: a753d351-c813-45bd-81f8-bcf35c70a8ef
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: SUCCESS | HTTP: 200
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.zara.com/uk/en/studded-shoulder-bag-p16013910.html?v1=605254286&v2=2417728',
+  httpStatus: 200,
+  htmlLength: 1066536
+}
+[ACQUISITION TIMING] Web Unlocker | 33s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: a753d351-c813-45bd-81f8-bcf35c70a8ef | Duration: 34.50s
+[MONITORING TIMING] Product started: 1b06aaa1-1e0a-46f7-8183-3f5ca2f5694b
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.gucci.com/uk/en_gb/pr/men/shoes-for-men/winter-shoes-for-men/mens-gucci-ace-sneaker-p-A00CRCAAHKK1060',
+  httpStatus: 200,
+  htmlLength: 813226
+}
+[ACQUISITION TIMING] Web Unlocker | 35s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: 1b06aaa1-1e0a-46f7-8183-3f5ca2f5694b | Duration: 36.87s
+[MONITORING TIMING] Product started: ae20eec5-4179-4e80-9d40-64292c91fd17
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.next.co.uk/style/sv095029/g34520',
+  httpStatus: 200,
+  htmlLength: 1395984
+}
+[ACQUISITION TIMING] Web Unlocker | 11s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: ae20eec5-4179-4e80-9d40-64292c91fd17 | Duration: 12.57s
+[MONITORING TIMING] Product started: 155095a9-0d6f-4997-8a5b-57a3fba572f6
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.next.co.uk/style/su316986/y48394',
+  httpStatus: 200,
+  htmlLength: 1486550
+}
+[ACQUISITION TIMING] Web Unlocker | 11s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: 155095a9-0d6f-4997-8a5b-57a3fba572f6 | Duration: 13.30s
+[MONITORING TIMING] Product started: 41fb5a70-25b5-4534-a927-a5661534f360
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.next.co.uk/style/sv068597/g24243',
+  httpStatus: 200,
+  htmlLength: 1528368
+}
+[ACQUISITION TIMING] Web Unlocker | 13s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: 41fb5a70-25b5-4534-a927-a5661534f360 | Duration: 14.00s
+[MONITORING TIMING] Product started: 34d90f95-a8f8-4b74-942c-b99cb9cbdae0
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.next.co.uk/style/sv188916/657945',
+  httpStatus: 200,
+  htmlLength: 1417881
+}
+[ACQUISITION TIMING] Web Unlocker | 10s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: 34d90f95-a8f8-4b74-942c-b99cb9cbdae0 | Duration: 11.64s
+[MONITORING TIMING] Product started: ecf6a62f-596f-464d-976c-886aa2b3ccb5
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.next.co.uk/style/sv081219/y57649',
+  httpStatus: 200,
+  htmlLength: 1428532
+}
+[ACQUISITION TIMING] Web Unlocker | 11s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: ecf6a62f-596f-464d-976c-886aa2b3ccb5 | Duration: 11.60s
+[MONITORING TIMING] Product started: 830a7f99-952a-4b88-8698-7ddf8610835f
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.next.co.uk/style/su540618/au6120',
+  httpStatus: 200,
+  htmlLength: 1125881
+}
+[ACQUISITION TIMING] Web Unlocker | 21s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: 830a7f99-952a-4b88-8698-7ddf8610835f | Duration: 22.95s
+[MONITORING TIMING] Product started: 84e7da53-483f-4649-bb53-49ad0fe2d519
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.next.co.uk/style/sv281289/h60089',
+  httpStatus: 200,
+  htmlLength: 1525653
+}
+[ACQUISITION TIMING] Web Unlocker | 12s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: 84e7da53-483f-4649-bb53-49ad0fe2d519 | Duration: 13.81s
+[MONITORING TIMING] Product started: b739a097-83d1-43fd-b755-b5f00dd7e8dc
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 429
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://shop.mango.com/gb/en/p/women/dresses-and-jumpsuits/black/double-breasted-blazer-style-dress/37049131/99/00',
+  httpStatus: 200,
+  htmlLength: 268743
+}
+[ACQUISITION TIMING] Web Unlocker | 1s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: b739a097-83d1-43fd-b755-b5f00dd7e8dc | Duration: 1.42s
+[MONITORING TIMING] Product started: 2550cbb0-e044-4283-80ad-35ba9ee490d2
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.next.co.uk/style/st540181/d82440',
+  httpStatus: 200,
+  htmlLength: 1535956
+}
+[ACQUISITION TIMING] Web Unlocker | 11s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: 2550cbb0-e044-4283-80ad-35ba9ee490d2 | Duration: 12.06s
+[MONITORING TIMING] Product started: bbedaa1c-f7a1-4a4b-96d3-08eec4f217d8
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.next.co.uk/style/sv130896/y77999',
+  httpStatus: 200,
+  htmlLength: 1546256
+}
+[ACQUISITION TIMING] Web Unlocker | 13s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: bbedaa1c-f7a1-4a4b-96d3-08eec4f217d8 | Duration: 14.66s
+[MONITORING TIMING] Product started: 373f9986-f3e0-443e-b4ad-3a89a2f21300
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+[ACQUISITION TIMING] Web Unlocker | 60s | Status: FAILED | HTTP: null | Error: The operation was aborted due to timeout
+BRIGHT DATA: Attempt 1: https://www.next.co.uk/style/su183545/n23390
+BRIGHT DATA: Creating NEW browser connection
+[BRIGHT DATA TIMING] connectOverCDP | 1s
+BRIGHT DATA: Browser connection established
+[BRIGHT DATA TIMING] Browser context creation | 0s
+[BRIGHT DATA SESSION] New session created for www.next.co.uk
+[BRIGHT DATA TIMING] Browser connection + context | 1s
+[BRIGHT DATA TIMING] New page | 1s
+[BRIGHT DATA TIMING] Page navigation | 2s
+BRIGHT DATA HTTP ERROR DETAILS: {
+  status: 403,
+  finalUrl: 'https://www.next.co.uk/style/su183545/n23390',
+  server: 'AkamaiGHost',
+  via: null,
+  location: null,
+  contentType: 'text/html',
+  cfRay: null,
+  bodyPreview: 'Access Denied\n' +
+    `You don't have permission to access "http://www.next.co.uk/style/su183545/n23390" on this server.\n` +
+    '\n' +
+    'Reference #18.44891402.1796610857.f0e911fc\n' +
+    '\n' +
+    'https://errors.edgesuite.net/18.44891402.1796610857.f0e911fc'
+}
+BRIGHT DATA: HTTP 403. Retry skipped.
+[ACQUISITION TIMING] Bright Data | 5s | Status: FAILED
+Monitoring failed for product 373f9986-f3e0-443e-b4ad-3a89a2f21300: Bright Data request failed with status 403.
+[MONITORING TIMING] Product finished: 373f9986-f3e0-443e-b4ad-3a89a2f21300 | Duration: 66.15s
+[MONITORING TIMING] Product started: af3451e3-7151-4461-9093-780d8fbdfcfa
+[ACQUISITION TIMING] Direct HTTP | 0s | Status: FAILED | HTTP: 403
+WEB UNLOCKER SUCCESS: {
+  requestedUrl: 'https://www.next.co.uk/style/su921869/y95875',
+  httpStatus: 200,
+  htmlLength: 1368026
+}
+[ACQUISITION TIMING] Web Unlocker | 11s | Status: SUCCESS | HTTP: 200 | Error: null
+[MONITORING TIMING] Product finished: af3451e3-7151-4461-9093-780d8fbdfcfa | Duration: 12.67s
+[MONITORING TIMING] Run completed | Total: 279.00s | Succeeded: 13 | Failed: 1
+ POST /api/internal/monitoring/run 200 in 4.7min (next.js: 871ms, application-code: 4.7min)
+[?25h
+npm notice
+npm notice New major version of npm available! 11.12.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

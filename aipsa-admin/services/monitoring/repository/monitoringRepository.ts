@@ -11,7 +11,7 @@ export interface FastLineState {
 
 export interface MonitoringRepository {
 
-  loadProductsForMonitoring(): Promise<MonitoringRequest[]>;
+  loadProductsForMonitoring(limit?: number): Promise<MonitoringRequest[]>;
 
   loadLatestSnapshot(
     productId: string

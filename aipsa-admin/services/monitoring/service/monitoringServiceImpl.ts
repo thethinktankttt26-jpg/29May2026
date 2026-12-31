@@ -1,3 +1,4 @@
+
 import { MonitoringRequest } from "../contracts/monitoringRequest";
 import { MonitoringResult } from "../contracts/monitoringResult";
 import { MonitoringStatus } from "../contracts/monitoringStatus";
@@ -6,6 +7,7 @@ import { MonitoringService } from "./monitoringService";
 import { SnapshotComparisonService } from "../comparison/snapshotComparisonService";
 
 import { RuntimeExtractionOrchestrator } from "@/services/extraction/execution/RuntimeExtractionOrchestrator";
+import { RetailerResolver } from "@/services/extraction/execution/RetailerResolver";
 import { ProductSnapshotMapper } from "../mapping/productSnapshotMapper";
 
 import { PriceHistoryService } from "@/services/deal-intelligence/history/priceHistoryService";
@@ -29,6 +31,9 @@ export class MonitoringServiceImpl
 
   private readonly extractionOrchestrator =
     new RuntimeExtractionOrchestrator();
+
+  private readonly retailerResolver =
+    new RetailerResolver();
 
   private readonly snapshotMapper =
     new ProductSnapshotMapper();
@@ -74,33 +79,18 @@ export class MonitoringServiceImpl
         previousFastLineState?.signal ?? null,
       );
 
-    if (
-      fastLine.decision === "UNCHANGED" &&
-      previousSnapshot
-    ) {
-      return {
-        status: MonitoringStatus.Completed,
-        previousSnapshot,
-        currentSnapshot: previousSnapshot,
-        detectedChanges: {
-          priceChanged: false,
-          stockChanged: false,
-          sizesChanged: false,
-          unavailableChanged: false,
-        },
-        dealIntelligence: null,
-      };
-    }
-
     let microChangeHash: string | null = null;
 
-    const microAcquisition =
-      await acquireProductPage(
-        request.productUrl,
-        {
-          monitoringResourceBlocking: true,
-        },
-      );
+   const microAcquisition =
+  await acquireProductPage(
+    request.productUrl,
+    {
+  monitoringResourceBlocking: true,
+  forceFresh: true,
+  allowBrowserFallback: false,
+  monitoringSelectiveEscalation: true,
+}
+  );
 
     if (
       microAcquisition.status === "SUCCESS" &&
@@ -129,6 +119,7 @@ export class MonitoringServiceImpl
           previousFastLineState?.microChangeHash !== undefined;
 
         if (
+          previousSnapshot &&
           hasPreviousMicroChangeHash &&
           previousFastLineState.microChangeHash ===
             microChangeHash
@@ -163,7 +154,7 @@ export class MonitoringServiceImpl
           return {
             status: MonitoringStatus.Completed,
             previousSnapshot,
-            currentSnapshot: previousSnapshot!,
+            currentSnapshot: previousSnapshot,
             detectedChanges: {
               priceChanged: false,
               stockChanged: false,
@@ -176,18 +167,49 @@ export class MonitoringServiceImpl
       }
     }
 
+    // Resolve the actual retailer UUID from the product URL.
+    // Do not use request.retailerId here because it may contain
+    // a retailer name such as "Next".
+
+    const retailerId =
+      await this.retailerResolver.resolve({
+        productUrl: request.productUrl,
+        retailerId: request.retailerId,
+        category: request.category,
+      });
+
+        if (
+      microAcquisition.status !== "SUCCESS" ||
+      !microAcquisition.html
+    ) {
+      const failureReason =
+        microAcquisition.error ??
+        "Product page acquisition failed.";
+
+      await this.retailerReliabilityRepository.recordFailure(
+        retailerId,
+        failureReason,
+      );
+
+      throw new Error(failureReason);
+    }
+
     const reliabilityState =
       await this.retailerReliabilityRepository.loadState(
-        request.retailerId,
+        retailerId,
       );
 
     const executeExtraction =
-      async () =>
-        this.extractionOrchestrator.execute({
-          productUrl: request.productUrl,
-          retailerId: request.retailerId,
-          category: request.category,
-        });
+  async () =>
+    this.extractionOrchestrator.execute(
+      {
+        productUrl: request.productUrl,
+        retailerId,
+        category: request.category,
+      },
+      retailerId,
+      microAcquisition,
+    );
 
     let extraction;
 
@@ -217,12 +239,19 @@ export class MonitoringServiceImpl
       }
 
       if (!extraction) {
-        throw lastError instanceof Error
-          ? lastError
-          : new Error(
-              "Retailer monitoring extraction failed.",
-            );
-      }
+  const failureReason =
+    lastError instanceof Error
+      ? lastError.message
+      : "Retailer monitoring extraction failed.";
+
+  await this.retailerReliabilityRepository.recordFailure(
+    retailerId,
+    failureReason,
+  );
+
+  throw new Error(failureReason);
+}
+
     } else {
       try {
         extraction = await executeExtraction();
@@ -235,7 +264,7 @@ export class MonitoringServiceImpl
 
         const failureCount =
           await this.retailerReliabilityRepository.recordFailure(
-            request.retailerId,
+            retailerId,
             failureReason,
           );
 
@@ -256,7 +285,6 @@ export class MonitoringServiceImpl
           try {
             extraction =
               await executeExtraction();
-
 
             break;
           } catch (retryError) {
@@ -286,20 +314,20 @@ export class MonitoringServiceImpl
       );
 
     const safetyValidation =
-  this.snapshotSafetyValidator.validate(
-    extraction.product,
-    currentSnapshot,
-  );
+      this.snapshotSafetyValidator.validate(
+        extraction.product,
+        currentSnapshot,
+      );
 
-if (!safetyValidation.valid) {
-  throw new Error(
-    `Monitoring snapshot rejected: ${safetyValidation.errors.join(" ")}`,
-  );
-}
+    if (!safetyValidation.valid) {
+      throw new Error(
+        `Monitoring snapshot rejected: ${safetyValidation.errors.join(" ")}`,
+      );
+    }
 
-await this.retailerReliabilityRepository.recordSuccess(
-  request.retailerId,
-);
+    await this.retailerReliabilityRepository.recordSuccess(
+      retailerId,
+    );
 
     if (
       fastLine.signalType &&
@@ -350,60 +378,75 @@ await this.retailerReliabilityRepository.recordSuccess(
     const outOfStockAlertEligible =
       watchEligibility.alertType === "OUT_OF_STOCK";
 
-    const shouldCreateDealAlert =
-      await this.repository.transitionDealCondition(
-        request.watchlistId,
-        dealAlertEligible,
-      );
+    // Only transition alert conditions when the
+    // database-required price and currency exist.
+    const canPersistAlert =
+      currentSnapshot.price !== null &&
+      currentSnapshot.currency !== null;
 
-    const shouldCreateOutOfStockAlert =
-      await this.repository.transitionOutOfStockCondition(
-        request.watchlistId,
-        outOfStockAlertEligible,
-      );
+ 
+let shouldCreateDealAlert = false;
+let shouldCreateOutOfStockAlert = false;
 
-    await this.repository.saveSnapshot(
-      request.productId,
-      currentSnapshot,
+// Only update alert conditions when stock status is known.
+// Unknown stock must not create alerts or clear existing alert states.
+const stockKnown =
+  currentSnapshot.inStock ||
+  currentSnapshot.unavailable;
+
+if (
+  !request.suppressAlerts &&
+  canPersistAlert &&
+  stockKnown
+) {
+  shouldCreateDealAlert =
+    await this.repository.transitionDealCondition(
+      request.watchlistId,
+      dealAlertEligible,
     );
 
-    if (
-      (shouldCreateDealAlert || shouldCreateOutOfStockAlert) &&
-      currentSnapshot.price !== null &&
-      currentSnapshot.currency !== null
-    ) {
-      await this.repository.saveAlert({
-        userId: request.userId,
-        watchId: request.watchlistId,
-        productIdentityId: request.productId,
-        alertType:
-          shouldCreateOutOfStockAlert
-            ? "OUT_OF_STOCK"
-            : "DEAL",
-        oldPrice: previousSnapshot?.price ?? null,
-        newPrice: currentSnapshot.price,
-        targetPrice: request.targetPrice,
-        currency: currentSnapshot.currency,
-        selectedSize: request.selectedSize,
-        productUrl: request.productUrl,
-      });
+  shouldCreateOutOfStockAlert =
+    await this.repository.transitionOutOfStockCondition(
+      request.watchlistId,
+      outOfStockAlertEligible,
+    );
+}
 
-      await this.pushNotificationService.sendWatchAlert({
-        userId: request.userId,
-        watchId: request.watchlistId,
-        productIdentityId: request.productId,
-        alertType:
-          shouldCreateOutOfStockAlert
-            ? "OUT_OF_STOCK"
-            : "DEAL",
-        oldPrice: previousSnapshot?.price ?? null,
-        newPrice: currentSnapshot.price,
-        targetPrice: request.targetPrice,
-        currency: currentSnapshot.currency,
-        selectedSize: request.selectedSize,
-        productUrl: request.productUrl,
-      });
-    }
+// Always save the snapshot, including baseline mode.
+await this.repository.saveSnapshot(
+  request.productId,
+  currentSnapshot,
+);
+
+if (
+  !request.suppressAlerts &&
+  currentSnapshot.price !== null &&
+  currentSnapshot.currency !== null &&
+  (
+    shouldCreateDealAlert ||
+    shouldCreateOutOfStockAlert
+  )
+) {
+  const alert = {
+    userId: request.userId,
+    watchId: request.watchlistId,
+    productIdentityId: request.productId,
+    alertType:
+      shouldCreateOutOfStockAlert
+        ? "OUT_OF_STOCK" as const
+        : "DEAL" as const,
+    oldPrice: previousSnapshot?.price ?? null,
+    newPrice: currentSnapshot.price,
+    targetPrice: request.targetPrice,
+    currency: currentSnapshot.currency,
+    selectedSize: request.selectedSize,
+    productUrl: request.productUrl,
+  };
+
+  await this.repository.saveAlert(alert);
+
+  await this.pushNotificationService.sendWatchAlert(alert);
+}
 
     if (
       currentSnapshot.price !== null &&

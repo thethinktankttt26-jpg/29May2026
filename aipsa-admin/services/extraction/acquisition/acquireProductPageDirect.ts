@@ -2,10 +2,18 @@ import {
   ProductPageAcquisitionResult,
 } from "./acquisitionTypes";
 
+const DIRECT_HTTP_TIMEOUT_MS = 15_000;
+
 export async function acquireProductPageDirect(
   requestedUrl: string
 ): Promise<ProductPageAcquisitionResult> {
   const acquiredAt = new Date().toISOString();
+  const controller = new AbortController();
+
+  const timeout = setTimeout(
+    () => controller.abort(),
+    DIRECT_HTTP_TIMEOUT_MS
+  );
 
   try {
     const response = await fetch(requestedUrl, {
@@ -16,6 +24,7 @@ export async function acquireProductPageDirect(
           "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       },
       redirect: "follow",
+      signal: controller.signal,
     });
 
     const contentType =
@@ -63,5 +72,7 @@ export async function acquireProductPageDirect(
           ? error.message
           : "Unknown direct HTTP acquisition error.",
     };
+  } finally {
+    clearTimeout(timeout);
   }
 }

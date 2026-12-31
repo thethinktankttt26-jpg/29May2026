@@ -1,3 +1,4 @@
+
 import {
   CompiledStage,
 } from "./runtimeCompilerTypes";
@@ -21,63 +22,51 @@ export class MetaExecutor {
   ): RuntimeExtractionResult {
 
     const context =
-      this.contextBuilder.build(
-        html
-      );
+      this.contextBuilder.build(html);
 
     const values:
-      Record<
-        string,
-        string | string[] | null
-      > = {};
+      Record<string, string | string[] | null> = {};
 
-    for (
-      const [
-        fieldName,
-        compiledField,
-      ]
-      of Object.entries(
-        stage.fields
-      )
-    ) {
+    for (const [fieldName, compiledField] of Object.entries(stage.fields)) {
 
-      let value:
-        string | string[] | null =
-        null;
+      const extractedValues: string[] = [];
 
-      if (
-        compiledField.source ===
-        "META"
-      ) {
+      for (const configuredSelector of compiledField.selectors ?? []) {
 
-        const selector =
-          compiledField.selectors[0]
-            ?.selector;
+        const selector = configuredSelector.selector;
+        const attribute = configuredSelector.attribute;
 
-        if (
-          selector
-        ) {
-
-          value =
-            context.metaTags.get(
-              selector
-            ) ?? null;
-
+        if (!selector || !attribute) {
+          continue;
         }
 
+        try {
+          context.dom(selector).each((_, element) => {
+            const value = context.dom(element).attr(attribute);
+
+            if (value?.trim()) {
+              extractedValues.push(value.trim());
+            }
+          });
+        } catch {
+          // Ignore invalid selectors and continue to the next selector.
+        }
+
+        // For single-value fields, use the first successful selector.
+        if (!compiledField.multiple && extractedValues.length > 0) {
+          break;
+        }
       }
 
-      values[fieldName] =
-        value;
-
+      values[fieldName] = compiledField.multiple
+        ? extractedValues.length > 0
+          ? extractedValues
+          : null
+        : extractedValues[0] ?? null;
     }
 
     return {
-
       values,
-
     };
-
   }
-
 }
